@@ -15,6 +15,10 @@ const CHIP_SPECS = [
   { angle: 5.95, radius: 2.75, y: -0.55, z: -0.68, scale: 0.78, speed: -0.58, bobPhase: 0.9, tilt: -0.2 },
 ];
 
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -100,8 +104,12 @@ export default function FloatingChips({ activeFlavorIndex, motionRef, isPortrait
       chip.visible = visible;
       if (!visible) return;
 
-      const orbit = sp.angle + elapsed * 0.11 * Math.sign(sp.speed) + progress * 1.05;
-      const rSpread = sp.radius * spreadBoost * (1 - biteFocus * 0.22 + lineupBlend * 0.55);
+      // Energetic vortex burst right as the bag leaps out of Crunchie's hands!
+      const transitionBurst = Math.sin(clamp(1 - biteFocus, 0, 1) * Math.PI);
+      const orbit =
+        sp.angle + elapsed * 0.11 * Math.sign(sp.speed) + progress * 1.15 + transitionBurst * 1.6;
+      const rSpread =
+        sp.radius * spreadBoost * (1 - biteFocus * 0.22 + transitionBurst * 0.38 + lineupBlend * 0.55);
       // Orbit around center bag tightly in chapters 1-3 (clearing side specs), frame Crunchie on #bite
       const centerOffsetX = lerp(0, isPortrait ? 0.08 : 1.56, biteFocus) * (1 - lineupBlend);
       const packetTightenX = lerp(isPortrait ? 0.85 : 0.72, 1.0, biteFocus);
@@ -114,7 +122,7 @@ export default function FloatingChips({ activeFlavorIndex, motionRef, isPortrait
         (sp.y + (isPortrait ? 0.62 : 0.12)) * spreadBoost +
         Math.sin(elapsed * 1.25 + sp.bobPhase) * 0.14 -
         pointerY * (0.16 + (i % 2) * 0.08);
-      const cz = sp.z * (1 - biteFocus * 0.45) + Math.sin(orbit * 1.3) * 0.28;
+      const cz = sp.z * (1 - biteFocus * 0.45) + Math.sin(orbit * 1.3) * 0.28 + transitionBurst * 0.5;
 
       const freeRotX = sp.tilt * 0.65 + Math.sin(elapsed * 0.7 + sp.bobPhase) * 0.35;
       const freeRotY = Math.sin(elapsed * 0.55 + sp.bobPhase * 1.2) * 0.52;

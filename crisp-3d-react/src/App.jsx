@@ -37,8 +37,8 @@ const RGB_STOPS = [
 ];
 
 export default function App() {
-  // Start on Magic Masala (1) so landing hero opens in the warm peach-orange mockup palette
-  const [activeFlavorIndex, setActiveFlavorIndex] = useState(1);
+  // Default to Classic Salted (0) so landing hero opens with Crunchie holding the blue packet
+  const [activeFlavorIndex, setActiveFlavorIndex] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isDimmed, setIsDimmed] = useState(false);
@@ -47,7 +47,7 @@ export default function App() {
     color: FLAVORS[0].wordColor,
     swapping: false,
   });
-  const [accentColor, setAccentColor] = useState(FLAVORS[1].biteText);
+  const [accentColor, setAccentColor] = useState(FLAVORS[0].biteText);
   const [showDragCue, setShowDragCue] = useState(false);
   const [hasDragged, setHasDragged] = useState(false);
   const [biteSignal, setBiteSignal] = useState(0);
@@ -57,7 +57,7 @@ export default function App() {
   const [showCrunchPop, setShowCrunchPop] = useState(false);
 
   const [cart, setCart] = useState({});
-  const [configSelection, setConfigSelection] = useState(1); // 0 | 1 | 2 | 'trio'
+  const [configSelection, setConfigSelection] = useState('trio'); // 0 | 1 | 2 | 'trio'
   const [packSize, setPackSize] = useState('single'); // 'single' | 'share'
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [orderConfirmedId, setOrderConfirmedId] = useState(null);
@@ -102,10 +102,12 @@ export default function App() {
   const handleSelectFlavor = useCallback(
     (idx) => {
       motionRef.current.activeIndex = idx;
-      motionRef.current.configSelection = idx;
       setActiveFlavorIndex(idx);
-      setConfigSelection(idx);
       setIsFlipped(false);
+      if (activeSection === 4) {
+        motionRef.current.configSelection = idx;
+        setConfigSelection(idx);
+      }
       if (activeSection === 0) {
         setBiteSignal((s) => s + 1);
       } else if (activeSection <= 3) {
@@ -121,8 +123,8 @@ export default function App() {
     progress: 0,
     biteFocus: 1,
     lineupBlend: 0,
-    activeIndex: 1,
-    configSelection: 1,
+    activeIndex: 0,
+    configSelection: 'trio',
     configSizeScale: 1,
     dragTarget: 0,
     dragAngle: 0,
@@ -170,7 +172,14 @@ export default function App() {
       }
       progress = clamp(progress, 0, 4);
 
-      const biteFocus = 1 - smoothstep(0.08, 0.58, progress);
+      const biteFocus = 1 - smoothstep(0.06, 0.78, progress);
+      const heroTextFade = smoothstep(0.04, 0.44, progress);
+      const heroTextEl = document.getElementById('hero-copy');
+      if (heroTextEl) {
+        heroTextEl.style.opacity = String(1 - heroTextFade);
+        heroTextEl.style.transform = `translate3d(${-heroTextFade * 54}px, ${-heroTextFade * 22}px, 0)`;
+        heroTextEl.style.pointerEvents = heroTextFade > 0.85 ? 'none' : 'auto';
+      }
       const lineupBlend = smoothstep(3.25, 3.98, progress);
       const belowLineup = smoothstep(aboutTop - vh * 0.82, aboutTop - vh * 0.18, sy);
 
@@ -318,7 +327,7 @@ export default function App() {
   const cartItems = Object.values(cart);
   const bagCount = cartItems.reduce((sum, item) => sum + item.qty, 0);
   const cartSubtotal = cartItems.reduce((sum, item) => sum + item.qty * item.price, 0);
-  const activeFlavor = FLAVORS[activeFlavorIndex] || FLAVORS[1];
+  const activeFlavor = FLAVORS[activeFlavorIndex] || FLAVORS[0];
   const isBiteTheme = activeSection === 0;
   const isConfigTheme = activeSection === 4;
   const isLightTheme = activeSection <= 4;
@@ -458,14 +467,11 @@ export default function App() {
           className="relative min-h-screen w-full flex flex-col justify-end md:justify-center px-5 sm:px-9 lg:px-14 pt-24 pb-20 md:pb-20"
         >
           <div className="w-full max-w-[1360px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,560px)_1fr] items-center">
-            <div className="pointer-events-auto select-text">
-              {/* Clean minimal chapter eyebrow (consistent with PacketShowcase!) */}
-              <div className="inline-flex items-center gap-3 text-[11.5px] font-bold tracking-[0.15em] uppercase mb-5">
-                <span style={{ color: activeFlavor.biteText }}>01</span>
-                <span className="w-7 h-px bg-[#131110]/25 inline-block" />
-                <span className="text-[#131110]/65">THE CRUNCH MOMENT</span>
-              </div>
-
+            <div
+              id="hero-copy"
+              style={{ willChange: 'transform, opacity' }}
+              className="pointer-events-auto select-text"
+            >
               <h1 className="font-sans font-extrabold uppercase text-[#131110] text-[40px] sm:text-[54px] lg:text-[66px] leading-[0.94] tracking-[-0.04em] mb-4 sm:mb-5">
                 CRUNCH IT.
                 <br />
@@ -478,7 +484,7 @@ export default function App() {
                 {activeFlavor.story}
               </p>
 
-              {/* Primary Dark Pill + Secondary Outlined Pill */}
+              {/* Primary Dark Pill */}
               <div className="flex flex-wrap items-center gap-3 mb-7">
                 <button
                   type="button"
@@ -502,16 +508,6 @@ export default function App() {
                     <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
                   </svg>
                   <span>Feed Him a Chip</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleAddToBag(activeFlavor.index)}
-                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white/85 hover:bg-white border border-[#131110]/25 hover:border-[#131110]/65 text-[#131110] text-[14px] font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
-                >
-                  <span>Add to Bag</span>
-                  <span className="opacity-40">·</span>
-                  <span>₹{activeFlavor.price}</span>
                 </button>
               </div>
 
@@ -625,9 +621,7 @@ export default function App() {
           activeFlavorIndex={activeFlavorIndex}
           onSelectFlavor={(idx) => {
             motionRef.current.activeIndex = idx;
-            motionRef.current.configSelection = idx;
             setActiveFlavorIndex(idx);
-            setConfigSelection(idx);
             if (soundEnabled) playSoftChewSound();
           }}
         />

@@ -137,29 +137,47 @@ export default function ChipBag({ flavor, index, motionRef, isPortrait }) {
         : 0.72
       : (isPortrait ? 0.68 : 1.06) * (configSizeScale || 1);
 
+    // Cinematic 3D Hand-Off Arc: leaps straight out of Crunchie's chest hands -> sweeps up -> 360° flip -> lands center stage!
     const bob = Math.sin(elapsed * 1.5) * 0.065;
-    const enterT = 1 - biteFocus;
-    const heroSlideY = biteFocus * -5.4;
+    const handOffT = 1 - biteFocus; // 0 = still held by Crunchie, 1 = landed dead center on #salted
+    const easedArc = smoothstep(0.08, 0.92, handOffT);
+    const arcLiftY = Math.sin(easedArc * Math.PI) * (isPortrait ? 0.95 : 1.18);
+    const arcPopZ = Math.sin(easedArc * Math.PI) * 1.45;
 
-    const targetX = lerp(0, configX, lineupBlend);
-    const targetY = lerp(heroY + bob + heroSlideY, configY, lineupBlend);
-    const targetZ = lerp(isHero ? 0.0 : -0.9, configZ, lineupBlend);
+    // Exact world coordinates matching Crunchie's held mini bag at the moment of launch (exitT = 0.08)
+    const handStartX = isPortrait ? 0.12 : 1.43;
+    const handStartY = isPortrait ? 0.45 : -0.96;
+    const handStartZ = isPortrait ? 1.07 : 1.28;
+    const handStartScale = isPortrait ? 0.35 : 0.51;
 
+    const launchX = lerp(handStartX, 0, easedArc);
+    const launchY = lerp(handStartY, heroY + bob, easedArc) + arcLiftY;
+    const launchZ = lerp(handStartZ, 0.0, easedArc) + arcPopZ;
+    const launchScale = lerp(handStartScale, heroScale, easedArc);
+
+    const targetX = lerp(launchX, configX, lineupBlend);
+    const targetY = lerp(launchY, configY, lineupBlend);
+    const targetZ = lerp(isHero ? launchZ : -0.9, configZ, lineupBlend);
+
+    const handOffActive = handOffT > 0.08 || lineupBlend > 0.04;
     const targetScale = lerp(
-      isHero && enterT > 0.08 ? heroScale : 0.001,
+      isHero && handOffActive ? launchScale : 0.001,
       isConfigBagVisible ? configScale : 0.001,
       lineupBlend
     );
 
-    const dampPos = 1 - Math.exp(-9.0 * dt);
-    if (biteFocus > 0.92 && lineupBlend < 0.05) {
+    const dampPos = 1 - Math.exp(-10.0 * dt);
+    if (!handOffActive) {
       bag.visible = false;
-      scaleRef.current = heroScale;
-      posYRef.current = heroY - 5.4;
+      scaleRef.current = handStartScale;
+      posXRef.current = handStartX;
+      posYRef.current = handStartY;
+      posZRef.current = handStartZ;
+      rotYRef.current = -0.08;
       return;
     }
     scaleRef.current += (targetScale - scaleRef.current) * dampPos;
-    bag.visible = scaleRef.current > 0.02 && (enterT > 0.08 || lineupBlend > 0.04);
+    bag.visible = scaleRef.current > 0.02;
     if (!bag.visible) return;
 
     posXRef.current += (targetX - posXRef.current) * dampPos;
@@ -169,9 +187,13 @@ export default function ChipBag({ flavor, index, motionRef, isPortrait }) {
     bag.scale.setScalar(scaleRef.current);
     bag.position.set(posXRef.current, posYRef.current, posZRef.current);
 
+    // Snappy forward 360° celebratory hand-off flip during launch arc + 360° spin per flavour chapter!
+    const handOffSpin = easedArc * Math.PI * 2;
     const bagSpinProgress = clamp(progress - 1, 0, 2);
     const scrollSpin = bagSpinProgress * Math.PI * 2;
-    const heroRotY = scrollSpin + dragAngle + flipAngle + pointerX * 0.12;
+    const heroRotY = handOffSpin + scrollSpin + dragAngle + flipAngle + pointerX * 0.12;
+    const launchTiltX = Math.sin(easedArc * Math.PI) * -0.22;
+    const launchTiltZ = Math.sin(easedArc * Math.PI) * -0.18;
     const configDrag = clamp(Math.sin(dragAngle * 0.5) * 0.45, -0.45, 0.45);
     const configYaw = isTrio
       ? (index === 0 ? 0.34 : index === 2 ? -0.34 : 0.08) + configDrag
@@ -183,12 +205,12 @@ export default function ChipBag({ flavor, index, motionRef, isPortrait }) {
       lineupBlend
     );
     const targetRotX = lerp(
-      Math.sin(elapsed * 0.9) * 0.035 + pointerY * 0.07,
+      Math.sin(elapsed * 0.9) * 0.035 + pointerY * 0.07 + launchTiltX,
       0.04 + pointerY * 0.045,
       lineupBlend
     );
     const targetRotZ = lerp(
-      Math.sin(elapsed * 0.7) * 0.025,
+      Math.sin(elapsed * 0.7) * 0.025 + launchTiltZ,
       isTrio ? (index - 1) * -0.08 : -0.07,
       lineupBlend
     );

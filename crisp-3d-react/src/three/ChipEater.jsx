@@ -209,6 +209,7 @@ export default function ChipEater({
   const smileRef = useRef();
   const cheekLRef = useRef();
   const cheekRRef = useRef();
+  const miniBagGroupRef = useRef();
   const miniBagFrontMatRef = useRef();
   const miniBagBackMatRef = useRef();
 
@@ -312,7 +313,7 @@ export default function ChipEater({
   const hoodieMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color(FLAVORS[1].hoodieColor),
+        color: new THREE.Color(FLAVORS[0].hoodieColor),
         roughness: 0.78,
         metalness: 0.02,
       }),
@@ -321,7 +322,7 @@ export default function ChipEater({
   const hoodieTrimMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color(FLAVORS[1].hoodieTrim),
+        color: new THREE.Color(FLAVORS[0].hoodieTrim),
         roughness: 0.82,
         metalness: 0.02,
       }),
@@ -338,7 +339,7 @@ export default function ChipEater({
   const chipMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        map: flavorAssets[1].chipTex,
+        map: flavorAssets[0].chipTex,
         bumpMap: chipBumpTex,
         bumpScale: 0.036,
         roughness: 0.58,
@@ -440,7 +441,7 @@ export default function ChipEater({
   ]);
 
   useEffect(() => {
-    const asset = flavorAssets[activeFlavorIndex] || flavorAssets[1];
+    const asset = flavorAssets[activeFlavorIndex] || flavorAssets[0];
     chipMat.map = isBittenRef.current ? asset.bittenChipTex : asset.chipTex;
     chipMat.needsUpdate = true;
 
@@ -453,7 +454,7 @@ export default function ChipEater({
       miniBagBackMatRef.current.needsUpdate = true;
     }
 
-    const flavor = FLAVORS[activeFlavorIndex] || FLAVORS[1];
+    const flavor = FLAVORS[activeFlavorIndex] || FLAVORS[0];
     crumbMats[0].color.set(flavor.chipTint.mid);
     crumbMats[1].color.set(flavor.chipTint.speckA);
     crumbMats[2].color.set(flavor.chipTint.core);
@@ -481,11 +482,22 @@ export default function ChipEater({
       chipMat.needsUpdate = true;
     }
 
-    // Full-scale natural upward scroll exit — never shrinks into a tiny doll over text!
+    // Cinematic "Pass the Bag" choreography:
+    // 1) 0..0.22: Crunchie leans forward offering the bag toward camera
+    // 2) 0.18..1.0: Real hero ChipBag leaps out of his hands while he glides smoothly back-right off-stage at FULL scale!
     const targetHeroScale = isPortrait ? 1.02 : 1.48;
     const exitT = 1 - biteFocus;
-    root.visible = biteFocus > 0.04;
+    const offerT = Math.sin(clamp(exitT / 0.36, 0, 1) * Math.PI);
+    const stepOutT = smoothstep(0.14, 0.96, exitT);
+    const handOffActive = exitT > 0.08;
+
+    root.visible = biteFocus > 0.02;
     if (!root.visible) return;
+
+    // Hide the held mini bag the exact instant the hero ChipBag leaps out of his hands!
+    if (miniBagGroupRef.current) {
+      miniBagGroupRef.current.visible = !handOffActive;
+    }
 
     const speedMult = clamp(chewSpeed / 1.2, 0.65, 1.8);
     let p = phaseRef.current + (dt / BASE_CYCLE_SECONDS) * speedMult;
@@ -500,7 +512,7 @@ export default function ChipEater({
     }
     phaseRef.current = p;
 
-    const flavor = FLAVORS[activeFlavorIndex] || FLAVORS[1];
+    const flavor = FLAVORS[activeFlavorIndex] || FLAVORS[0];
     const colorDamp = 1 - Math.exp(-5.5 * dt);
     hoodieMat.color.lerp(_colorTarget.set(flavor.hoodieColor), colorDamp);
     hoodieTrimMat.color.lerp(_colorTarget.set(flavor.hoodieTrim), colorDamp);
@@ -509,16 +521,26 @@ export default function ChipEater({
     const baseY = isPortrait ? 0.42 : -0.96;
     const floatBob = Math.sin(elapsed * 1.8) * 0.028;
     const subtleDragYaw = clamp(Math.sin(dragAngle * 0.5) * 0.45, -0.45, 0.45);
-    const scrollLiftY = exitT * (isPortrait ? 5.6 : 6.2);
-    const scrollDriftX = exitT * (isPortrait ? 1.8 : 2.8);
+
+    // Smooth curved depth retreat off the right edge (full natural scale — zero ant-doll shrinking!)
+    const retreatX = stepOutT * (isPortrait ? 3.2 : 4.2);
+    const retreatY = -stepOutT * 0.45 + offerT * 0.14;
+    const retreatZ = -stepOutT * 2.6 + offerT * 0.42;
 
     root.scale.setScalar(targetHeroScale);
     root.position.set(
-      baseX + scrollDriftX + pointerX * 0.08,
-      baseY + scrollLiftY + floatBob - pointerY * 0.035,
-      0.35 - exitT * 0.6
+      baseX + retreatX + pointerX * 0.08,
+      baseY + retreatY + floatBob - pointerY * 0.035,
+      0.35 + retreatZ
     );
-    root.rotation.y = (isPortrait ? -0.1 : -0.2) + subtleDragYaw + pointerX * 0.09 + exitT * 0.25;
+    // Turns eagerly toward viewer to offer the bag, then swings gracefully aside
+    root.rotation.y =
+      (isPortrait ? -0.1 : -0.2) +
+      subtleDragYaw +
+      pointerX * 0.09 +
+      offerT * 0.24 +
+      stepOutT * 0.92;
+    root.rotation.z = -stepOutT * 0.14;
 
     let gripAmount = 0;
     if (p < 0.22) {
@@ -825,8 +847,8 @@ export default function ChipEater({
           <cylinderGeometry args={[0.45, 0.48, 0.42, 32]} />
         </mesh>
 
-        {/* Held Miniature 3D crisp. Bag */}
-        <group position={[0.08, -0.06, 0.44]} rotation={[-0.08, 0.12, -0.04]}>
+        {/* Held Miniature 3D crisp. Bag (hands off seamlessly to hero ChipBag on scroll!) */}
+        <group ref={miniBagGroupRef} position={[0.08, -0.06, 0.44]} rotation={[-0.08, 0.12, -0.04]}>
           <mesh geometry={miniPouchGeo}>
             <meshStandardMaterial
               ref={miniBagFrontMatRef}

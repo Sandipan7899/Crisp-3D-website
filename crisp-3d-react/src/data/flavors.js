@@ -2,8 +2,8 @@ export const FLAVORS = [
   {
     id: 'salted',
     index: 0,
-    chapterNum: '02',
-    eyebrow: '02 — CLASSIC SALTED',
+    chapterNum: '01',
+    eyebrow: '01 — CLASSIC SALTED',
     name: 'Classic Salted',
     headline: ['SEA SALT.', 'GOLDEN CUT.', 'PURE CRUNCH'],
     line1: 'CLASSIC',
@@ -69,8 +69,8 @@ export const FLAVORS = [
   {
     id: 'masala',
     index: 1,
-    chapterNum: '03',
-    eyebrow: '03 — MAGIC MASALA',
+    chapterNum: '02',
+    eyebrow: '02 — MAGIC MASALA',
     name: 'Magic Masala',
     headline: ['GUNTUR HEAT.', 'RIDGE CUT.', 'BOLD SPICE'],
     line1: 'MAGIC',
@@ -136,8 +136,8 @@ export const FLAVORS = [
   {
     id: 'onion',
     index: 2,
-    chapterNum: '04',
-    eyebrow: '04 — CREAM & ONION',
+    chapterNum: '03',
+    eyebrow: '03 — CREAM & ONION',
     name: 'Cream & Onion',
     headline: ['NASHIK ONION.', 'COOL CREAM.', 'FRESH SNAP'],
     line1: 'CREAM &',
@@ -205,9 +205,9 @@ export const FLAVORS = [
 export const BITE_STYLE = {
   id: 'bite',
   word: 'BITE',
-  bg: '#fdf7f1',
-  wordColor: '#f3d1bc',
-  accent: '#d8431f',
+  bg: '#f6f8fc',
+  wordColor: '#cfe0fb',
+  accent: '#1746b8',
 };
 
 export const LINEUP_STYLE = {

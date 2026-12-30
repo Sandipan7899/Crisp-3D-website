@@ -44,7 +44,7 @@ export default function Navbar({
     return () => document.removeEventListener('pointerdown', onDocClick);
   }, []);
 
-  const currentFlavor = FLAVORS[activeFlavorIndex] || FLAVORS[1];
+  const currentFlavor = FLAVORS[activeFlavorIndex] || FLAVORS[0];
   const shortFlavorName =
     currentFlavor.word.charAt(0) + currentFlavor.word.slice(1).toLowerCase();
 
@@ -57,13 +57,12 @@ export default function Navbar({
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        scrolled
-          ? isLightTheme
-            ? 'bg-white/65 backdrop-blur-xl border-b border-[#131110]/10 shadow-[0_6px_24px_rgba(19,17,16,0.04)]'
-            : 'bg-black/25 backdrop-blur-xl border-b border-white/10'
-          : 'bg-transparent border-b border-transparent'
-      }`}
+      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled
+        ? isLightTheme
+          ? 'bg-white/65 backdrop-blur-xl border-b border-[#131110]/10 shadow-[0_6px_24px_rgba(19,17,16,0.04)]'
+          : 'bg-black/25 backdrop-blur-xl border-b border-white/10'
+        : 'bg-transparent border-b border-transparent'
+        }`}
     >
       <div className="max-w-[1440px] mx-auto h-[68px] px-4 sm:px-7 lg:px-12 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
         {/* LEFT — Brand wordmark + hairline + compact active flavor selector */}
@@ -71,9 +70,8 @@ export default function Navbar({
           <a
             href="#bite"
             aria-label="crisp. home"
-            className={`font-sans font-extrabold text-[26px] leading-none tracking-[-0.045em] inline-flex items-baseline transition-colors duration-300 shrink-0 ${
-              isLightTheme ? 'text-[#131110]' : 'text-[#f6f1e6]'
-            }`}
+            className={`font-sans font-extrabold text-[32px] sm:text-[36px] leading-none tracking-[-0.05em] inline-flex items-baseline transition-colors duration-300 shrink-0 ${isLightTheme ? 'text-[#131110]' : 'text-[#f6f1e6]'
+              }`}
           >
             crisp
             <span
@@ -85,9 +83,8 @@ export default function Navbar({
           </a>
 
           <span
-            className={`hidden sm:block h-4 w-px shrink-0 transition-colors ${
-              isLightTheme ? 'bg-[#131110]/15' : 'bg-white/20'
-            }`}
+            className={`hidden sm:block h-4 w-px shrink-0 transition-colors ${isLightTheme ? 'bg-[#131110]/15' : 'bg-white/20'
+              }`}
             aria-hidden="true"
           />
 
@@ -97,11 +94,10 @@ export default function Navbar({
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label={`Select flavor, currently ${currentFlavor.name}`}
-              className={`inline-flex items-center gap-2 h-8 px-3 rounded-full border text-[12px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer shrink-0 ${
-                isLightTheme
-                  ? 'bg-white/80 hover:bg-white border-[#131110]/15 text-[#131110]'
-                  : 'bg-white/10 hover:bg-white/15 border-white/20 text-[#f6f1e6]'
-              }`}
+              className={`inline-flex items-center gap-2 h-8 px-3 rounded-full border text-[12px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer shrink-0 ${isLightTheme
+                ? 'bg-white/80 hover:bg-white border-[#131110]/15 text-[#131110]'
+                : 'bg-white/10 hover:bg-white/15 border-white/20 text-[#f6f1e6]'
+                }`}
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0 transition-colors duration-300"
@@ -117,9 +113,8 @@ export default function Navbar({
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className={`opacity-60 transition-transform duration-200 ${
-                  menuOpen ? 'rotate-180' : ''
-                }`}
+                className={`opacity-60 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''
+                  }`}
               >
                 <polyline points="6 9 12 15 18 9" />
               </svg>
@@ -127,16 +122,14 @@ export default function Navbar({
 
             {menuOpen && (
               <div
-                className={`absolute left-0 top-[calc(100%+10px)] w-[224px] rounded-2xl p-1.5 border backdrop-blur-2xl shadow-[0_20px_48px_rgba(0,0,0,0.18)] ${
-                  isLightTheme
-                    ? 'bg-white/95 border-[#131110]/10 text-[#131110]'
-                    : 'bg-[#171412]/95 border-white/15 text-[#f6f1e6]'
-                }`}
+                className={`absolute left-0 top-[calc(100%+10px)] w-[224px] rounded-2xl p-1.5 border backdrop-blur-2xl shadow-[0_20px_48px_rgba(0,0,0,0.18)] ${isLightTheme
+                  ? 'bg-white/95 border-[#131110]/10 text-[#131110]'
+                  : 'bg-[#171412]/95 border-white/15 text-[#f6f1e6]'
+                  }`}
               >
                 <div
-                  className={`px-3 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.14em] uppercase ${
-                    isLightTheme ? 'text-[#131110]/45' : 'text-white/45'
-                  }`}
+                  className={`px-3 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.14em] uppercase ${isLightTheme ? 'text-[#131110]/45' : 'text-white/45'
+                    }`}
                 >
                   Choose Flavor
                 </div>
@@ -150,15 +143,14 @@ export default function Navbar({
                         if (onSelectFlavor) onSelectFlavor(f.index);
                         setMenuOpen(false);
                       }}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                        isLightTheme
-                          ? isActive
-                            ? 'bg-[#131110]/5'
-                            : 'hover:bg-[#131110]/5'
-                          : isActive
-                            ? 'bg-white/15'
-                            : 'hover:bg-white/10'
-                      }`}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${isLightTheme
+                        ? isActive
+                          ? 'bg-[#131110]/5'
+                          : 'hover:bg-[#131110]/5'
+                        : isActive
+                          ? 'bg-white/15'
+                          : 'hover:bg-white/10'
+                        }`}
                     >
                       <span
                         className="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-black/5"
@@ -171,9 +163,8 @@ export default function Navbar({
                           {f.name}
                         </span>
                         <span
-                          className={`block text-[10.5px] leading-tight mt-0.5 ${
-                            isLightTheme ? 'text-[#131110]/50' : 'text-white/50'
-                          }`}
+                          className={`block text-[10.5px] leading-tight mt-0.5 ${isLightTheme ? 'text-[#131110]/50' : 'text-white/50'
+                            }`}
                         >
                           {f.origin} · {f.spice}
                         </span>
@@ -204,42 +195,39 @@ export default function Navbar({
         {/* CENTER — Clean, balanced 4-link capsule */}
         <nav
           aria-label="Primary navigation"
-          className={`hidden md:flex items-center gap-0.5 p-1 h-10 rounded-full border transition-all duration-300 ${
-            isLightTheme
-              ? 'bg-[#131110]/5 border-[#131110]/10'
-              : 'bg-white/10 border-white/15'
-          }`}
+          className={`hidden md:flex items-center gap-0.5 p-1 h-10 rounded-full border transition-all duration-300 ${isLightTheme
+            ? 'bg-[#131110]/5 border-[#131110]/10'
+            : 'bg-white/10 border-white/15'
+            }`}
         >
           {navItems.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className={`h-8 px-4 inline-flex items-center rounded-full text-[12.5px] font-semibold tracking-[-0.01em] transition-all duration-200 whitespace-nowrap ${
-                isLightTheme
-                  ? item.active
-                    ? 'bg-white text-[#131110] shadow-[0_2px_8px_rgba(19,17,16,0.08)]'
-                    : 'text-[#131110]/65 hover:text-[#131110]'
-                  : item.active
-                    ? 'bg-[#f6f1e6] text-[#131110]'
-                    : 'text-[#f6f1e6]/75 hover:text-white'
-              }`}
+              className={`h-8 px-4 inline-flex items-center rounded-full text-[12.5px] font-semibold tracking-[-0.01em] transition-all duration-200 whitespace-nowrap ${isLightTheme
+                ? item.active
+                  ? 'bg-white text-[#131110] shadow-[0_2px_8px_rgba(19,17,16,0.08)]'
+                  : 'text-[#131110]/65 hover:text-[#131110]'
+                : item.active
+                  ? 'bg-[#f6f1e6] text-[#131110]'
+                  : 'text-[#f6f1e6]/75 hover:text-white'
+                }`}
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        {/* RIGHT — Minimal circular Bag icon w/ live badge */}
+        {/* RIGHT — Clean balanced Bag pill matching navbar capsule height */}
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onOpenBag}
             aria-label={`Open shopping bag (${bagCount} items)`}
-            className={`relative w-10 h-10 rounded-full border inline-flex items-center justify-center transition-all duration-200 hover:-translate-y-px cursor-pointer shrink-0 ${
-              isLightTheme
-                ? 'bg-white/85 hover:bg-white text-[#131110] border-[#131110]/15 hover:border-[#131110]/35'
-                : 'bg-white/10 hover:bg-white/20 text-[#f6f1e6] border-white/20'
-            } ${bumping ? 'bag-bump' : ''}`}
+            className={`h-10 px-3 sm:px-3.5 rounded-full border inline-flex items-center gap-2 transition-all duration-200 hover:-translate-y-px cursor-pointer shrink-0 ${isLightTheme
+              ? 'bg-white/85 hover:bg-white text-[#131110] border-[#131110]/15 hover:border-[#131110]/35 shadow-[0_2px_10px_rgba(19,17,16,0.04)]'
+              : 'bg-white/10 hover:bg-white/20 text-[#f6f1e6] border-white/20'
+              } ${bumping ? 'bag-bump' : ''}`}
           >
             <svg
               width="16"
@@ -251,24 +239,27 @@ export default function Navbar({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
+              className="shrink-0"
             >
               <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
               <line x1="3" y1="6" x2="21" y2="6" />
               <path d="M16 10a4 4 0 0 1-8 0" />
             </svg>
+            <span className="hidden sm:inline text-[12.5px] font-semibold tracking-[-0.01em] leading-none">
+              Bag
+            </span>
             <span
               style={
                 bagCount > 0
                   ? { backgroundColor: isLightTheme ? currentFlavor.biteText : accentColor }
                   : undefined
               }
-              className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center leading-none transition-all duration-200 ${
-                bagCount > 0
-                  ? 'text-white shadow-sm scale-100'
-                  : isLightTheme
-                    ? 'bg-[#131110]/10 text-[#131110]/60 scale-95'
-                    : 'bg-white/20 text-white scale-95'
-              }`}
+              className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center leading-none tabular-nums transition-colors duration-200 ${bagCount > 0
+                ? 'text-white shadow-sm'
+                : isLightTheme
+                  ? 'bg-[#131110]/10 text-[#131110]/70'
+                  : 'bg-white/20 text-white/90'
+                }`}
             >
               {bagCount}
             </span>
@@ -280,11 +271,10 @@ export default function Navbar({
             onClick={() => setMobileNavOpen((o) => !o)}
             aria-expanded={mobileNavOpen}
             aria-label="Toggle navigation menu"
-            className={`md:hidden w-10 h-10 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              isLightTheme
-                ? 'bg-white/85 border-[#131110]/15 text-[#131110]'
-                : 'bg-white/10 border-white/20 text-[#f6f1e6]'
-            }`}
+            className={`md:hidden w-10 h-10 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${isLightTheme
+              ? 'bg-white/85 border-[#131110]/15 text-[#131110]'
+              : 'bg-white/10 border-white/20 text-[#f6f1e6]'
+              }`}
           >
             {mobileNavOpen ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -304,11 +294,10 @@ export default function Navbar({
       {/* Mobile Dropdown Navigation */}
       {mobileNavOpen && (
         <div
-          className={`md:hidden mx-4 mb-3 p-2 rounded-2xl border backdrop-blur-2xl shadow-[0_20px_48px_rgba(0,0,0,0.18)] ${
-            isLightTheme
-              ? 'bg-white/95 border-[#131110]/10 text-[#131110]'
-              : 'bg-[#171412]/95 border-white/15 text-[#f6f1e6]'
-          }`}
+          className={`md:hidden mx-4 mb-3 p-2 rounded-2xl border backdrop-blur-2xl shadow-[0_20px_48px_rgba(0,0,0,0.18)] ${isLightTheme
+            ? 'bg-white/95 border-[#131110]/10 text-[#131110]'
+            : 'bg-[#171412]/95 border-white/15 text-[#f6f1e6]'
+            }`}
         >
           <div className="grid grid-cols-2 gap-1 mb-2">
             {navItems.map((item) => (
@@ -316,15 +305,14 @@ export default function Navbar({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileNavOpen(false)}
-                className={`px-4 py-2.5 rounded-xl text-[13.5px] font-semibold transition-colors ${
-                  isLightTheme
-                    ? item.active
-                      ? 'bg-[#131110]/10 text-[#131110]'
-                      : 'text-[#131110]/70 hover:bg-[#131110]/5'
-                    : item.active
-                      ? 'bg-white/15 text-white'
-                      : 'text-white/75 hover:bg-white/10'
-                }`}
+                className={`px-4 py-2.5 rounded-xl text-[13.5px] font-semibold transition-colors ${isLightTheme
+                  ? item.active
+                    ? 'bg-[#131110]/10 text-[#131110]'
+                    : 'text-[#131110]/70 hover:bg-[#131110]/5'
+                  : item.active
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/75 hover:bg-white/10'
+                  }`}
               >
                 {item.label}
               </a>
@@ -336,9 +324,8 @@ export default function Navbar({
               if (onAddToBag) onAddToBag(currentFlavor.index);
               setMobileNavOpen(false);
             }}
-            className={`w-full h-10 rounded-xl text-[13px] font-semibold cursor-pointer ${
-              isLightTheme ? 'bg-[#131110] text-white' : 'bg-[#f6f1e6] text-[#131110]'
-            }`}
+            className={`w-full h-10 rounded-xl text-[13px] font-semibold cursor-pointer ${isLightTheme ? 'bg-[#131110] text-white' : 'bg-[#f6f1e6] text-[#131110]'
+              }`}
           >
             Order {currentFlavor.name} · ₹{currentFlavor.price}
           </button>

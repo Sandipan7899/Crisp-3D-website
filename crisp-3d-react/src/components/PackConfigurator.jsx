@@ -99,7 +99,7 @@ export default function PackConfigurator({
         <article className="pointer-events-auto w-full max-w-[490px] mx-auto lg:mx-0 bg-white/95 backdrop-blur-2xl rounded-[30px] border border-[#131110]/10 p-5 sm:p-7 shadow-[0_32px_80px_rgba(19,17,16,0.11)] select-text">
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-3 text-[11px] font-bold tracking-[0.15em] uppercase mb-5">
-            <span style={{ color: accentColor }}>05</span>
+            <span style={{ color: accentColor }}>04</span>
             <span className="w-7 h-px bg-[#131110]/20 inline-block" />
             <span className="text-[#131110]/65">MAKE IT YOURS</span>
           </div>
