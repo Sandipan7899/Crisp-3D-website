@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>crisp. — Kettle Cooked Potato Chips</title>
+  <meta name="description" content="Small-batch kettle cooked potato chips in Classic Salted, Magic Masala, and Cream & Onion. Explore crisp. in interactive 3D." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f2b705;
+      --word-color: #fff3b0;
+      --ink: #f7f4ee;
+      --ink-muted: rgba(247, 244, 238, 0.78);
+      --glass-bg: rgba(16, 14, 12, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --accent: #f2b705;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      user-select: none;
+    }
+
+    body.drawer-open {
+      overflow: hidden;
+    }
+
+    /* Subtle studio radial vignette behind everything */
+    #bg-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 45%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 62%),
+        radial-gradient(ellipse 100% 100% at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.28) 100%);
+    }
+
+    /* Subtle grain overlay for tactile editorial feel */
+    #grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.045;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.55px, transparent 0.55px);
+      background-size: 4px 4px;
+    }
+
+    /* Giant fixed display word behind the 3D canvas */
+    #word-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    #word {
+      font-family: var(--font-display);
+      font-size: clamp(80px, 22vw, 340px);
+      line-height: 0.86;
+      letter-spacing: -0.015em;
+      text-transform: uppercase;
+      color: var(--word-color);
+      opacity: 0.92;
+      white-space: nowrap;
+      will-change: transform, opacity, color;
+      transition: color 0.55s ease, opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      text-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+    }
+
+    #word.is-swapping {
+      opacity: 0.18;
+      transform: scale(0.95) translateY(10px);
+    }
+
+    #word.is-faded {
+      opacity: 0.08;
+    }
+
+    /* Fixed 3D WebGL Canvas */
+    #gl-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: pan-y;
+      transition: opacity 0.45s ease;
+    }
+
+    #gl-wrap.is-dragging {
+      cursor: grabbing;
+    }
+
+    #gl-wrap.is-dimmed {
+      opacity: 0.08;
+      pointer-events: none;
+    }
+
+    #gl {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+
+    #webgl-fallback .fallback-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      padding: 20px 24px;
+      border-radius: var(--radius-md);
+      max-width: 360px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Fixed Minimal Navbar */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px clamp(16px, 4vw, 44px);
+      pointer-events: none;
+    }
+
+    .navbar > * {
+      pointer-events: auto;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 28px;
+      letter-spacing: 0.01em;
+      color: #fff;
+      text-decoration: none;
+      line-height: 1;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+      display: inline-flex;
+      align-items: baseline;
+      padding: 6px 2px;
+    }
+
+    .brand-dot {
+      color: var(--accent);
+      transition: color 0.45s ease;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      background: rgba(15, 13, 11, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .nav-pills a {
+      color: rgba(255, 255, 255, 0.84);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 15px;
+      border-radius: 999px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .nav-pills a:hover,
+    .nav-pills a.is-active {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    .bag-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 13, 11, 0.72);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .bag-btn:hover {
+      background: rgba(15, 13, 11, 0.88);
+      border-color: rgba(255, 255, 255, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .bag-btn.bump {
+      animation: bagBump 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes bagBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    /* Right-edge Jump Dots */
+    .jump-dots {
+      position: fixed;
+      right: clamp(12px, 2.2vw, 28px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .jump-dot {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px;
+      color: #fff;
+      font-family: var(--font-body);
+    }
+
+    .jump-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(14, 12, 10, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transform: translateX(6px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .jump-dot:hover .jump-label,
+    .jump-dot:focus-visible .jump-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .dot-core {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      transition: height 0.28s ease, background 0.28s ease, transform 0.28s ease;
+    }
+
+    .jump-dot.is-active .dot-core {
+      height: 26px;
+      background: #fff;
+      border-color: #fff;
+    }
+
+    /* Interactive Drag Cue */
+    #drag-cue {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 13, 11, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #drag-cue.is-hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(8px);
+    }
+
+    /* Main Scroll Sections */
+    main {
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .chapter {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      padding: 96px clamp(16px, 4.5vw, 56px) clamp(28px, 5vh, 52px);
+    }
+
+    .info-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 392px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--glass-highlight);
+      user-select: text;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+
+    .chapter-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+      margin-bottom: 10px;
+    }
+
+    .eyebrow-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+
+    .info-card h2 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 3.6vw, 44px);
+      line-height: 0.98;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .info-card p {
+      font-size: 14px;
+      line-height: 1.52;
+      color: var(--ink-muted);
+      margin-bottom: 15px;
+    }
+
+    .spec-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag-price {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 11px 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: #fff;
+      color: #12100d;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: #f3ede0;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-secondary.is-flipped {
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    /* Chapter 4 — Full Lineup (#buy) */
+    .lineup-section {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 84px clamp(16px, 4.5vw, 56px) 52px;
+    }
+
+    .lineup-stage-spacer {
+      height: clamp(270px, 48vh, 460px);
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .lineup-header {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .lineup-header h2 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 52px);
+      line-height: 0.95;
+      text-transform: uppercase;
+      font-weight: 400;
+      color: #fff;
+    }
+
+    .lineup-header p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.72);
+      max-width: 380px;
+      line-height: 1.45;
+    }
+
+    .comparison-grid {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      user-select: text;
+    }
+
+    .lineup-header-wrap {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .compare-card {
+      background: rgba(18, 16, 14, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .compare-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .compare-stripe {
+      height: 6px;
+      width: 100%;
+    }
+
+    .compare-body {
+      padding: 20px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .compare-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .compare-title {
+      font-family: var(--font-display);
+      font-size: 27px;
+      line-height: 1;
+      text-transform: uppercase;
+      font-weight: 400;
+      color: #fff;
+    }
+
+    .compare-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.62);
+      margin-top: 4px;
+    }
+
+    .compare-price {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .compare-price strong {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #fff;
+    }
+
+    .compare-price span {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .compare-rows {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 18px;
+    }
+
+    .compare-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px;
+      line-height: 1.38;
+    }
+
+    .compare-row dt {
+      color: rgba(255, 255, 255, 0.58);
+      flex-shrink: 0;
+      font-weight: 500;
+    }
+
+    .compare-row dd {
+      color: rgba(255, 255, 255, 0.94);
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .heat-dots {
+      display: inline-flex;
+      gap: 4px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .heat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .heat-dot.is-on {
+      background: #ff6b3d;
+    }
+
+    .compare-card .btn-primary {
+      margin-top: auto;
+      width: 100%;
+    }
+
+    /* Ingredients Strip + Footer */
+    .lower-surface {
+      position: relative;
+      z-index: 12;
+      pointer-events: auto;
+      background: #100e0c;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 64px clamp(16px, 4.5vw, 56px) 36px;
+      user-select: text;
+    }
+
+    .ingredients-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-kicker {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #f2b705;
+      margin-bottom: 8px;
+    }
+
+    .ingredients-heading {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 4vw, 48px);
+      text-transform: uppercase;
+      font-weight: 400;
+      line-height: 1;
+      color: #fff;
+      margin-bottom: 26px;
+    }
+
+    .ingredients-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 52px;
+    }
+
+    .ingredient-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .ingredient-card:hover {
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .ingredient-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(242, 183, 5, 0.14);
+      color: #f2b705;
+      margin-bottom: 14px;
+    }
+
+    .ingredient-card h3 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      text-transform: uppercase;
+      color: #fff;
+      letter-spacing: 0.015em;
+      margin-bottom: 8px;
+    }
+
+    .ingredient-card p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .footer-brand {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: #fff;
+      letter-spacing: 0.01em;
+    }
+
+    .footer-brand span {
+      color: #f2b705;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: rgba(255, 255, 255, 0.68);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
+    }
+
+    /* Slide-over Bag Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 70;
+      width: min(410px, 100vw);
+      background: #141210;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -24px 0 60px rgba(0, 0, 0, 0.48);
+      user-select: text;
+    }
+
+    .drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-header h3 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #fff;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .drawer-count {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, transform 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .shipping-meter {
+      padding: 12px 22px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .meter-track {
+      margin-top: 8px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: #f2b705;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-empty {
+      margin: auto 0;
+      text-align: center;
+      padding: 24px 12px;
+      color: rgba(255, 255, 255, 0.64);
+    }
+
+    .cart-empty h4 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 400;
+      color: #fff;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .cart-empty p {
+      font-size: 13.5px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      align-items: center;
+    }
+
+    .mini-pack {
+      width: 50px;
+      height: 66px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .mini-pack::before,
+    .mini-pack::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 2px, rgba(0, 0, 0, 0.16) 2px 4px);
+    }
+
+    .mini-pack::before { top: 0; }
+    .mini-pack::after { bottom: 0; }
+
+    .mini-pack span {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: #fff;
+      text-transform: lowercase;
+    }
+
+    .mini-pack small {
+      font-size: 6.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 2px;
+    }
+
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-item-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .cart-item-meta {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.58);
+      margin-bottom: 9px;
+    }
+
+    .cart-item-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 2px;
+    }
+
+    .qty-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease;
+    }
+
+    .qty-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .qty-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .cart-item-total {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .remove-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+      transition: color 0.18s ease;
+    }
+
+    .remove-btn:hover {
+      color: #ff7a59;
+    }
+
+    .drawer-footer {
+      padding: 18px 22px 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .subtotal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .subtotal-row span {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .subtotal-row strong {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .tax-note {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.46);
+      margin-bottom: 14px;
+    }
+
+    .checkout-confirm {
+      margin: auto 0;
+      padding: 24px 18px;
+      border-radius: 18px;
+      background: rgba(92, 156, 58, 0.14);
+      border: 1px solid rgba(119, 198, 76, 0.38);
+      text-align: center;
+    }
+
+    .confirm-check {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #5c9c3a;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .checkout-confirm h4 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      text-transform: uppercase;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .checkout-confirm p {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 14px;
+    }
+
+    .order-id {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      margin-bottom: 18px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 80;
+      background: rgba(14, 12, 10, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      white-space: nowrap;
+    }
+
+    #toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .comparison-grid,
+      .ingredients-grid {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+
+      .lineup-header-wrap {
+        max-width: 480px;
+      }
+
+      .lineup-stage-spacer {
+        height: clamp(230px, 38vh, 340px);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .nav-pills {
+        display: none;
+      }
+
+      .chapter {
+        justify-content: center;
+        align-items: flex-end;
+        padding: 84px 14px 26px;
+      }
+
+      .info-card {
+        max-width: 440px;
+        padding: 18px 18px 18px;
+      }
+
+      .info-card p {
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+
+      .spec-tags {
+        margin-bottom: 14px;
+      }
+
+      #drag-cue {
+        display: none;
+      }
+
+      .jump-dots {
+        right: 10px;
+        gap: 10px;
+      }
+
+      .jump-label {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      #word { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-vignette" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+
+  <!-- Fixed giant editorial word behind 3D canvas -->
+  <div id="word-wrap" aria-hidden="true">
+    <div id="word">SALTED</div>
+  </div>
+
+  <!-- Fixed 3D WebGL canvas -->
+  <div id="gl-wrap">
+    <canvas id="gl" aria-label="Interactive 3D potato chip bag"></canvas>
+  </div>
+
+  <div id="webgl-fallback">
+    <div class="fallback-card">
+      <strong>3D preview unavailable.</strong><br />
+      Your browser could not initialize WebGL. You can still browse all three crisp. flavours, nutrition facts, and add packs to your bag below.
+    </div>
+  </div>
+
+  <!-- Minimal Fixed Navbar -->
+  <header class="navbar">
+    <a href="#salted" class="brand" aria-label="crisp. home">crisp<span class="brand-dot">.</span></a>
+    <nav class="nav-pills" aria-label="Primary navigation">
+      <a href="#salted" data-nav="salted" class="is-active">Explore</a>
+      <a href="#buy" data-nav="buy">Flavours</a>
+      <a href="#ingredients" data-nav="ingredients">Ingredients</a>
+    </nav>
+    <button type="button" class="bag-btn" id="open-bag-btn" aria-label="Open shopping bag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <path d="M16 10a4 4 0 0 1-8 0"></path>
+      </svg>
+      <span>Bag (<span id="nav-bag-count">0</span>)</span>
+    </button>
+  </header>
+
+  <!-- Right-edge Jump Dots -->
+  <aside class="jump-dots" aria-label="Flavour navigation">
+    <button type="button" class="jump-dot is-active" data-target="salted" aria-label="Classic Salted">
+      <span class="jump-label">Salted</span>
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="jump-dot" data-target="masala" aria-label="Magic Masala">
+      <span class="jump-label">Masala</span>
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="jump-dot" data-target="onion" aria-label="Cream and Onion">
+      <span class="jump-label">Onion</span>
+      <span class="dot-core"></span>
+    </button>
+    <button type="button" class="jump-dot" data-target="buy" aria-label="Full Lineup">
+      <span class="jump-label">Lineup</span>
+      <span class="dot-core"></span>
+    </button>
+  </aside>
+
+  <!-- Subtle Drag Hint -->
+  <div id="drag-cue" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="8 7 3 12 8 17"></polyline>
+      <polyline points="16 7 21 12 16 17"></polyline>
+    </svg>
+    <span>Drag to spin · Scroll to switch</span>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Main Scroll Experience -->
+  <main>
+    <!-- Chapter 1: Classic Salted -->
+    <section class="chapter" id="salted" data-index="0">
+      <article class="info-card">
+        <div class="chapter-eyebrow">
+          <span class="eyebrow-swatch" style="background:#1746b8"></span>
+          <span>01 / 03 · Kettle Cooked</span>
+        </div>
+        <h2>Classic Salted</h2>
+        <p>Thick-sliced golden Punjab potatoes slow-cooked in small batches and tossed warm in flaky sea salt for an unmistakable, clean crunch.</p>
+        <div class="spec-tags">
+          <span class="tag">Origin: Punjab</span>
+          <span class="tag">Cut: Kettle-Cut</span>
+          <span class="tag">Spice: Mild</span>
+          <span class="tag tag-price">₹50 / 52g</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-secondary flip-btn" data-flip>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="flip-label">Inspect Back</span>
+          </button>
+          <button type="button" class="btn btn-primary" data-add="0">Add to Bag — ₹50</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Chapter 2: Magic Masala -->
+    <section class="chapter" id="masala" data-index="1">
+      <article class="info-card">
+        <div class="chapter-eyebrow">
+          <span class="eyebrow-swatch" style="background:#c4161c"></span>
+          <span>02 / 03 · Spiced Batch</span>
+        </div>
+        <h2>Magic Masala</h2>
+        <p>Sun-dried Guntur red chilli layered with tangy amchur and toasted cumin, clinging to every ridge-cut fold for a lingering fiery finish.</p>
+        <div class="spec-tags">
+          <span class="tag">Origin: Guntur</span>
+          <span class="tag">Cut: Ridge-Cut</span>
+          <span class="tag">Spice: Medium-Hot</span>
+          <span class="tag tag-price">₹50 / 52g</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-secondary flip-btn" data-flip>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="flip-label">Inspect Back</span>
+          </button>
+          <button type="button" class="btn btn-primary" data-add="1">Add to Bag — ₹50</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Chapter 3: Cream & Onion -->
+    <section class="chapter" id="onion" data-index="2">
+      <article class="info-card">
+        <div class="chapter-eyebrow">
+          <span class="eyebrow-swatch" style="background:#14764a"></span>
+          <span>03 / 03 · Herb Blend</span>
+        </div>
+        <h2>Cream &amp; Onion</h2>
+        <p>Sweet Nashik spring onion and garden chives folded into velvety tangy sour cream dusting over delicately crisp, light-golden slices.</p>
+        <div class="spec-tags">
+          <span class="tag">Origin: Nashik</span>
+          <span class="tag">Cut: Thin-Cut</span>
+          <span class="tag">Spice: Mild-Tangy</span>
+          <span class="tag tag-price">₹50 / 52g</span>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn btn-secondary flip-btn" data-flip>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="flip-label">Inspect Back</span>
+          </button>
+          <button type="button" class="btn btn-primary" data-add="2">Add to Bag — ₹50</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Chapter 4: Full Lineup -->
+    <section class="lineup-section" id="buy" data-index="3">
+      <div class="lineup-stage-spacer"></div>
+      <div class="lineup-header-wrap">
+        <div class="lineup-header">
+          <div>
+            <div class="section-kicker" style="color:#f2b705">The Full Lineup</div>
+            <h2>Pick Your Crunch</h2>
+          </div>
+          <p>Three regional spice profiles, one small-batch kettle standard. Mix any packs in your bag — free delivery over ₹200.</p>
+        </div>
+      </div>
+
+      <div class="comparison-grid">
+        <!-- Classic Salted -->
+        <article class="compare-card">
+          <div class="compare-stripe" style="background:linear-gradient(90deg,#1746b8,#f2b705)"></div>
+          <div class="compare-body">
+            <div class="compare-top">
+              <div>
+                <h3 class="compare-title">Classic Salted</h3>
+                <div class="compare-sub">Kettle-Cut · 52 g Foil Pack</div>
+              </div>
+              <div class="compare-price">
+                <strong>₹50</strong>
+                <span>incl. taxes</span>
+              </div>
+            </div>
+            <dl class="compare-rows">
+              <div class="compare-row">
+                <dt>Origin</dt>
+                <dd>Punjab</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Spice Level</dt>
+                <dd>
+                  <span class="heat-dots" aria-hidden="true">
+                    <i class="heat-dot is-on"></i>
+                    <i class="heat-dot"></i>
+                    <i class="heat-dot"></i>
+                  </span>
+                  Mild
+                </dd>
+              </div>
+              <div class="compare-row">
+                <dt>Tasting Notes</dt>
+                <dd>Sea salt, pure potato</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Nutrition / 100g</dt>
+                <dd>542 kcal · 6.8g Protein</dd>
+              </div>
+            </dl>
+            <button type="button" class="btn btn-primary" data-add="0">Add to Bag</button>
+          </div>
+        </article>
+
+        <!-- Magic Masala -->
+        <article class="compare-card">
+          <div class="compare-stripe" style="background:linear-gradient(90deg,#c4161c,#ff6a33)"></div>
+          <div class="compare-body">
+            <div class="compare-top">
+              <div>
+                <h3 class="compare-title">Magic Masala</h3>
+                <div class="compare-sub">Ridge-Cut · 52 g Foil Pack</div>
+              </div>
+              <div class="compare-price">
+                <strong>₹50</strong>
+                <span>incl. taxes</span>
+              </div>
+            </div>
+            <dl class="compare-rows">
+              <div class="compare-row">
+                <dt>Origin</dt>
+                <dd>Guntur</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Spice Level</dt>
+                <dd>
+                  <span class="heat-dots" aria-hidden="true">
+                    <i class="heat-dot is-on"></i>
+                    <i class="heat-dot is-on"></i>
+                    <i class="heat-dot is-on"></i>
+                  </span>
+                  Medium-Hot
+                </dd>
+              </div>
+              <div class="compare-row">
+                <dt>Tasting Notes</dt>
+                <dd>Red chilli, amchur, cumin</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Nutrition / 100g</dt>
+                <dd>536 kcal · 6.9g Protein</dd>
+              </div>
+            </dl>
+            <button type="button" class="btn btn-primary" data-add="1">Add to Bag</button>
+          </div>
+        </article>
+
+        <!-- Cream & Onion -->
+        <article class="compare-card">
+          <div class="compare-stripe" style="background:linear-gradient(90deg,#14764a,#7ac94f)"></div>
+          <div class="compare-body">
+            <div class="compare-top">
+              <div>
+                <h3 class="compare-title">Cream &amp; Onion</h3>
+                <div class="compare-sub">Thin-Cut · 52 g Foil Pack</div>
+              </div>
+              <div class="compare-price">
+                <strong>₹50</strong>
+                <span>incl. taxes</span>
+              </div>
+            </div>
+            <dl class="compare-rows">
+              <div class="compare-row">
+                <dt>Origin</dt>
+                <dd>Nashik</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Spice Level</dt>
+                <dd>
+                  <span class="heat-dots" aria-hidden="true">
+                    <i class="heat-dot is-on"></i>
+                    <i class="heat-dot is-on"></i>
+                    <i class="heat-dot"></i>
+                  </span>
+                  Mild-Tangy
+                </dd>
+              </div>
+              <div class="compare-row">
+                <dt>Tasting Notes</dt>
+                <dd>Sour cream, spring onion</dd>
+              </div>
+              <div class="compare-row">
+                <dt>Nutrition / 100g</dt>
+                <dd>538 kcal · 7.1g Protein</dd>
+              </div>
+            </dl>
+            <button type="button" class="btn btn-primary" data-add="2">Add to Bag</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Ingredients Strip + Footer -->
+    <section class="lower-surface" id="ingredients">
+      <div class="ingredients-inner">
+        <div class="section-kicker">What Goes Inside</div>
+        <h2 class="ingredients-heading">Real Produce. Honest Crunch.</h2>
+        <div class="ingredients-grid">
+          <div class="ingredient-card">
+            <div class="ingredient-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </div>
+            <h3>Farm-Grown Potatoes</h3>
+            <p>Sourced straight from partner farms in Punjab and washed, sorted, and sliced skin-thin within hours of harvest for crisp natural starch.</p>
+          </div>
+          <div class="ingredient-card">
+            <div class="ingredient-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+              </svg>
+            </div>
+            <h3>Small-Batch Kettle Cook</h3>
+            <p>Hand-tended batches cooked slower at lower oil temperatures deliver blistered golden edges and a deeper, louder crunch than continuous fryers.</p>
+          </div>
+          <div class="ingredient-card">
+            <div class="ingredient-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 8v8"></path>
+                <path d="M8 12h8"></path>
+              </svg>
+            </div>
+            <h3>Zero Trans Fat</h3>
+            <p>Seasoned strictly with ground whole spices, rock and sea salts, and nitrogen-flushed foil pouches to seal in freshness with zero artificial preservatives.</p>
+          </div>
+        </div>
+
+        <footer>
+          <div class="footer-brand">crisp<span>.</span></div>
+          <div class="footer-links">
+            <a href="#salted">Explore</a>
+            <a href="#buy">Flavours</a>
+            <a href="#ingredients">Ingredients</a>
+          </div>
+          <div>PACKED 30.12.26 · LOT 0412 · © 2026 crisp. Foods</div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="bag-drawer" aria-label="Shopping Bag" aria-hidden="true">
+    <div class="drawer-header">
+      <h3>Your Bag <span class="drawer-count" id="drawer-count">(0)</span></h3>
+      <button type="button" class="icon-btn" id="close-bag-btn" aria-label="Close bag">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="shipping-meter" id="shipping-meter">
+      <span id="shipping-msg">Add 4 packs for free shipping</span>
+      <div class="meter-track"><div class="meter-fill" id="meter-fill"></div></div>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <div class="drawer-footer" id="drawer-footer">
+      <div class="subtotal-row">
+        <span>Subtotal</span>
+        <strong id="bag-subtotal">₹0</strong>
+      </div>
+      <div class="tax-note">All prices inclusive of GST · Demo store checkout</div>
+      <button type="button" class="btn btn-primary" id="checkout-btn" style="width:100%">Checkout</button>
+    </div>
+  </aside>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         FLAVOUR DATA
+      --------------------------------------------------------- */
+      const FLAVOURS = [
+        {
+          id: 'salted',
+          name: 'Classic Salted',
+          line1: 'CLASSIC',
+          line2: 'SALTED',
+          word: 'SALTED',
+          badge: 'KETTLE COOKED',
+          cut: 'Kettle-Cut',
+          bg: '#f2b705',
+          wordColor: '#fff1a8',
+          packTop: '#1746b8',
+          packBottom: '#0b2468',
+          packAccent: '#f2b705',
+          origin: 'Punjab',
+          notes: 'Sea salt, pure potato',
+          spice: 'Mild',
+          price: 50,
+          weight: '52 g',
+          barcode: '8 906123 401018',
+          nutrition: [
+            ['Energy', '542 kcal', '141 kcal'],
+            ['Protein', '6.8 g', '1.8 g'],
+            ['Carbohydrates', '53.4 g', '13.9 g'],
+            ['Total Sugars', '1.2 g', '0.3 g'],
+            ['Total Fat', '33.6 g', '8.7 g'],
+            ['Saturated Fat', '14.2 g', '3.7 g'],
+            ['Trans Fat', '0.0 g', '0.0 g'],
+            ['Sodium', '510 mg', '133 mg']
+          ],
+          ingredients: 'Fresh Punjab Potatoes (64%), Cold-Pressed Sunflower Oil (34.5%), Flaky Sea Salt (1.5%). No artificial flavours, colours, or preservatives.',
+          chipTint: {
+            core: '#f3d07a',
+            mid: '#e0a93e',
+            edge: '#b56e17',
+            speckA: '#fffdf2',
+            speckB: '#d8c38f',
+            speckC: '#9c5a14',
+            dustAlpha: 0.08
+          }
+        },
+        {
+          id: 'masala',
+          name: 'Magic Masala',
+          line1: 'MAGIC',
+          line2: 'MASALA',
+          word: 'MASALA',
+          badge: 'RIDGE-CUT SPICE',
+          cut: 'Ridge-Cut',
+          bg: '#d8431f',
+          wordColor: '#ffd2bd',
+          packTop: '#c4161c',
+          packBottom: '#6d070b',
+          packAccent: '#ffb426',
+          origin: 'Guntur',
+          notes: 'Red chilli, amchur, roasted cumin',
+          spice: 'Medium-Hot',
+          price: 50,
+          weight: '52 g',
+          barcode: '8 906123 402022',
+          nutrition: [
+            ['Energy', '536 kcal', '139 kcal'],
+            ['Protein', '6.9 g', '1.8 g'],
+            ['Carbohydrates', '54.8 g', '14.2 g'],
+            ['Total Sugars', '2.8 g', '0.7 g'],
+            ['Total Fat', '32.1 g', '8.3 g'],
+            ['Saturated Fat', '13.5 g', '3.5 g'],
+            ['Trans Fat', '0.0 g', '0.0 g'],
+            ['Sodium', '640 mg', '166 mg']
+          ],
+          ingredients: 'Fresh Potatoes (62%), Sunflower Oil (31.8%), Spice Blend (6.2%: Guntur Red Chilli, Amchur, Roasted Cumin, Coriander, Garlic, Black Salt, Clove).',
+          chipTint: {
+            core: '#edb155',
+            mid: '#d97626',
+            edge: '#8d2f0e',
+            speckA: '#b81d13',
+            speckB: '#4a2410',
+            speckC: '#ff6c1f',
+            dustAlpha: 0.22
+          }
+        },
+        {
+          id: 'onion',
+          name: 'Cream & Onion',
+          line1: 'CREAM &',
+          line2: 'ONION',
+          word: 'ONION',
+          badge: 'HERB & TANGY',
+          cut: 'Thin-Cut',
+          bg: '#5c9c3a',
+          wordColor: '#def8c9',
+          packTop: '#14764a',
+          packBottom: '#07402a',
+          packAccent: '#a5e066',
+          origin: 'Nashik',
+          notes: 'Tangy sour cream, spring onion',
+          spice: 'Mild-Tangy',
+          price: 50,
+          weight: '52 g',
+          barcode: '8 906123 403036',
+          nutrition: [
+            ['Energy', '538 kcal', '140 kcal'],
+            ['Protein', '7.1 g', '1.8 g'],
+            ['Carbohydrates', '54.1 g', '14.1 g'],
+            ['Total Sugars', '2.4 g', '0.6 g'],
+            ['Total Fat', '32.4 g', '8.4 g'],
+            ['Saturated Fat', '13.8 g', '3.6 g'],
+            ['Trans Fat', '0.0 g', '0.0 g'],
+            ['Sodium', '590 mg', '153 mg']
+          ],
+          ingredients: 'Fresh Potatoes (62.5%), Sunflower Oil (32%), Cream & Onion Seasoning (5.5%: Nashik Spring Onion, Milk Solids, Chives, Parsley, Sea Salt, White Pepper).',
+          chipTint: {
+            core: '#f3db8f',
+            mid: '#dcb153',
+            edge: '#a67b26',
+            speckA: '#1d6c31',
+            speckB: '#49a841',
+            speckC: '#fffdf2',
+            dustAlpha: 0.16
+          }
+        }
+      ];
+
+      const LINEUP_STYLE = {
+        word: 'CRUNCH',
+        bg: '#13110f',
+        wordColor: '#2d2823',
+        accent: '#f2b705'
+      };
+
+      /* ---------------------------------------------------------
+         SMALL UTILITIES
+      --------------------------------------------------------- */
+      function seededRandom(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      /* ---------------------------------------------------------
+         TOAST
+      --------------------------------------------------------- */
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
+      }
+
+      /* ---------------------------------------------------------
+         CART / BAG DRAWER
+      --------------------------------------------------------- */
+      const FREE_SHIP_THRESHOLD = 200;
+      const cart = new Map(); // index -> qty
+      let orderConfirmedId = null;
+
+      const bagBtn = document.getElementById('open-bag-btn');
+      const closeBagBtn = document.getElementById('close-bag-btn');
+      const drawer = document.getElementById('bag-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawerBody = document.getElementById('drawer-body');
+      const drawerFooter = document.getElementById('drawer-footer');
+      const shippingMeter = document.getElementById('shipping-meter');
+      const shippingMsg = document.getElementById('shipping-msg');
+      const meterFill = document.getElementById('meter-fill');
+      const navBagCount = document.getElementById('nav-bag-count');
+      const drawerCount = document.getElementById('drawer-count');
+      const bagSubtotal = document.getElementById('bag-subtotal');
+      const checkoutBtn = document.getElementById('checkout-btn');
+
+      function getCartTotals() {
+        let count = 0;
+        let subtotal = 0;
+        cart.forEach((qty, idx) => {
+          count += qty;
+          subtotal += qty * FLAVOURS[idx].price;
+        });
+        return { count, subtotal };
+      }
+
+      function renderCart() {
+        const { count, subtotal } = getCartTotals();
+        navBagCount.textContent = String(count);
+        drawerCount.textContent = `(${count})`;
+        bagSubtotal.textContent = `₹${subtotal}`;
+
+        if (orderConfirmedId) {
+          shippingMeter.style.display = 'none';
+          drawerFooter.style.display = 'none';
+          drawerBody.innerHTML = `
+            <div class="checkout-confirm">
+              <div class="confirm-check" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <h4>Order Placed (Demo)</h4>
+              <p>Fresh kettle-cooked packs would be dispatched from our partner kitchen within 24 hours. No payment was charged.</p>
+              <div class="order-id">${orderConfirmedId}</div>
+              <button type="button" class="btn btn-primary" id="continue-shopping-btn" style="width:100%">Continue Exploring</button>
+            </div>
+          `;
+          document.getElementById('continue-shopping-btn').addEventListener('click', () => {
+            orderConfirmedId = null;
+            closeDrawer();
+            renderCart();
+          });
+          return;
+        }
+
+        shippingMeter.style.display = 'block';
+        const pct = clamp((subtotal / FREE_SHIP_THRESHOLD) * 100, 0, 100);
+        meterFill.style.width = `${pct}%`;
+        if (subtotal >= FREE_SHIP_THRESHOLD) {
+          shippingMsg.textContent = 'Free express shipping unlocked';
+          meterFill.style.background = '#7ac94f';
+        } else {
+          const left = FREE_SHIP_THRESHOLD - subtotal;
+          shippingMsg.textContent = `Add ₹${left} more for free express shipping`;
+          meterFill.style.background = '#f2b705';
+        }
+
+        if (count === 0) {
+          drawerFooter.style.display = 'none';
+          drawerBody.innerHTML = `
+            <div class="cart-empty">
+              <h4>Your bag is empty</h4>
+              <p>Pick your favourite kettle-cooked crunch to start your tasting box.</p>
+              <button type="button" class="btn btn-primary" id="browse-flavours-btn">Explore Lineup</button>
+            </div>
+          `;
+          document.getElementById('browse-flavours-btn').addEventListener('click', () => {
+            closeDrawer();
+            document.getElementById('buy').scrollIntoView({ behavior: 'smooth' });
+          });
+          return;
+        }
+
+        drawerFooter.style.display = 'block';
+        const itemsHtml = [];
+        cart.forEach((qty, idx) => {
+          const f = FLAVOURS[idx];
+          itemsHtml.push(`
+            <div class="cart-item">
+              <div class="mini-pack" style="background:linear-gradient(155deg,${f.packTop},${f.packBottom})">
+                <span>crisp.</span>
+                <small>${f.word}</small>
+              </div>
+              <div class="cart-item-info">
+                <div class="cart-item-title">${f.name}</div>
+                <div class="cart-item-meta">${f.weight} · ₹${f.price} each</div>
+                <div class="cart-item-controls">
+                  <div class="qty-stepper">
+                    <button type="button" class="qty-btn" data-dec="${idx}" aria-label="Decrease quantity">−</button>
+                    <span class="qty-val">${qty}</span>
+                    <button type="button" class="qty-btn" data-inc="${idx}" aria-label="Increase quantity">+</button>
+                  </div>
+                  <div class="cart-item-total">₹${qty * f.price}</div>
+                  <button type="button" class="remove-btn" data-rem="${idx}" aria-label="Remove ${f.name}">Remove</button>
+                </div>
+              </div>
+            </div>
+          `);
+        });
+        drawerBody.innerHTML = itemsHtml.join('');
+
+        drawerBody.querySelectorAll('[data-inc]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.inc);
+            cart.set(idx, (cart.get(idx) || 0) + 1);
+            renderCart();
+          });
+        });
+        drawerBody.querySelectorAll('[data-dec]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.dec);
+            const next = (cart.get(idx) || 0) - 1;
+            if (next <= 0) cart.delete(idx);
+            else cart.set(idx, next);
+            renderCart();
+          });
+        });
+        drawerBody.querySelectorAll('[data-rem]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.rem);
+            cart.delete(idx);
+            renderCart();
+          });
+        });
+      }
+
+      function addToBag(idx) {
+        orderConfirmedId = null;
+        cart.set(idx, (cart.get(idx) || 0) + 1);
+        renderCart();
+        bagBtn.classList.remove('bump');
+        void bagBtn.offsetWidth;
+        bagBtn.classList.add('bump');
+        showToast(`Added ${FLAVOURS[idx].name} to bag`);
+      }
+
+      function openDrawer() {
+        renderCart();
+        drawer.classList.add('is-open');
+        backdrop.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('drawer-open');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('drawer-open');
+      }
+
+      bagBtn.addEventListener('click', openDrawer);
+      closeBagBtn.addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer.classList.contains('is-open')) closeDrawer();
+      });
+
+      checkoutBtn.addEventListener('click', () => {
+        const suffix = String(Math.floor(1000 + Math.random() * 9000));
+        orderConfirmedId = `CRP-0412-${suffix}`;
+        cart.clear();
+        renderCart();
+      });
+
+      document.querySelectorAll('[data-add]').forEach((btn) => {
+        btn.addEventListener('click', () => addToBag(Number(btn.dataset.add)));
+      });
+
+      renderCart();
+
+      /* ---------------------------------------------------------
+         PROCEDURAL CANVAS GENERATORS (CACHED ONCE PER FLAVOUR)
+      --------------------------------------------------------- */
+      function buildChipCanvas(flavour, seed) {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(seed);
+        const cx = size / 2;
+        const cy = size / 2;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Organic slightly irregular potato slice silhouette
+        const pts = [];
+        const steps = 64;
+        const baseRx = 205;
+        const baseRy = 186;
+        const p1 = rand() * Math.PI * 2;
+        const p2 = rand() * Math.PI * 2;
+        const p3 = rand() * Math.PI * 2;
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const wobble =
+            1 +
+            0.055 * Math.sin(a * 3 + p1) +
+            0.032 * Math.sin(a * 5 + p2) +
+            0.018 * Math.sin(a * 9 + p3);
+          const x = cx + Math.cos(a) * baseRx * wobble;
+          const y = cy + Math.sin(a) * baseRy * wobble;
+          pts.push([x, y]);
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.clip();
+
+        // Base golden fried gradient
+        const grad = ctx.createRadialGradient(cx - 28, cy - 22, 18, cx, cy, 224);
+        grad.addColorStop(0, flavour.chipTint.core);
+        grad.addColorStop(0.58, flavour.chipTint.mid);
+        grad.addColorStop(0.88, flavour.chipTint.edge);
+        grad.addColorStop(1, '#5a3109');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Subtle toasted kettle blisters & potato starch pores
+        for (let i = 0; i < 65; i++) {
+          const bx = cx + (rand() - 0.5) * 380;
+          const by = cy + (rand() - 0.5) * 340;
+          const br = 6 + rand() * 20;
+          const g = ctx.createRadialGradient(bx - br * 0.25, by - br * 0.25, 1, bx, by, br);
+          if (rand() > 0.35) {
+            g.addColorStop(0, 'rgba(255, 240, 190, 0.24)');
+            g.addColorStop(1, 'rgba(130, 68, 12, 0)');
+          } else {
+            g.addColorStop(0, 'rgba(110, 48, 8, 0.22)');
+            g.addColorStop(1, 'rgba(110, 48, 8, 0)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Ridge shading subtly for Magic Masala
+        if (flavour.id === 'masala') {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-0.22);
+          for (let y = -220; y <= 220; y += 22) {
+            const rg = ctx.createLinearGradient(0, y - 9, 0, y + 9);
+            rg.addColorStop(0, 'rgba(70, 20, 4, 0.16)');
+            rg.addColorStop(0.5, 'rgba(255, 224, 150, 0.18)');
+            rg.addColorStop(1, 'rgba(70, 20, 4, 0.16)');
+            ctx.fillStyle = rg;
+            ctx.fillRect(-240, y - 9, 480, 18);
+          }
+          ctx.restore();
+        }
+
+        // Fine seasoning dusting patches
+        for (let i = 0; i < 40; i++) {
+          const dx = cx + (rand() - 0.5) * 350;
+          const dy = cy + (rand() - 0.5) * 310;
+          const dr = 14 + rand() * 34;
+          const dg = ctx.createRadialGradient(dx, dy, 1, dx, dy, dr);
+          dg.addColorStop(0, flavour.id === 'masala' ? `rgba(210,55,15,${flavour.chipTint.dustAlpha})` : flavour.id === 'onion' ? `rgba(245,250,235,${flavour.chipTint.dustAlpha})` : `rgba(255,250,220,${flavour.chipTint.dustAlpha})`);
+          dg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Distinct spice specks / flaky salt / chives
+        const speckCount = flavour.id === 'salted' ? 140 : 210;
+        for (let i = 0; i < speckCount; i++) {
+          const sx = cx + (rand() - 0.5) * 365;
+          const sy = cy + (rand() - 0.5) * 325;
+          const pick = rand();
+          ctx.fillStyle = pick < 0.45 ? flavour.chipTint.speckA : pick < 0.78 ? flavour.chipTint.speckB : flavour.chipTint.speckC;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(rand() * Math.PI);
+          if (flavour.id === 'onion' && pick < 0.65) {
+            ctx.globalAlpha = 0.85;
+            ctx.fillRect(-4, -1.6, 5 + rand() * 6, 2.2 + rand() * 1.4);
+          } else if (flavour.id === 'salted' && pick < 0.55) {
+            ctx.globalAlpha = 0.88;
+            ctx.fillRect(-2.2, -2.2, 3.2 + rand() * 3.2, 3.2 + rand() * 3.2);
+          } else {
+            ctx.globalAlpha = 0.78;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 1.8 + rand() * 3.5, 1.2 + rand() * 2.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Slightly crisp browned outer skin rim
+        ctx.strokeStyle = 'rgba(72, 34, 6, 0.52)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.restore();
+        return canvas;
+      }
+
+      function buildChipBumpCanvas() {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(7741);
+
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < 220; i++) {
+          const x = rand() * size;
+          const y = rand() * size;
+          const r = 4 + rand() * 16;
+          const g = ctx.createRadialGradient(x, y, 0.5, x, y, r);
+          const bright = rand() > 0.45 ? 210 : 50;
+          g.addColorStop(0, `rgba(${bright},${bright},${bright},0.32)`);
+          g.addColorStop(1, 'rgba(128,128,128,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return canvas;
+      }
+
+      function buildFoilBumpCanvas() {
+        const w = 512;
+        const h = 700;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(9902);
+
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft organic foil tension creases
+        for (let i = 0; i < 42; i++) {
+          const y = rand() * h;
+          const isEdge = y < 120 || y > h - 120;
+          ctx.strokeStyle = rand() > 0.5 ? 'rgba(220,220,220,0.22)' : 'rgba(38,38,38,0.22)';
+          ctx.lineWidth = isEdge ? 2 + rand() * 4 : 4 + rand() * 12;
+          ctx.beginPath();
+          ctx.moveTo(rand() * w * 0.25, y);
+          ctx.bezierCurveTo(
+            w * 0.35, y + (rand() - 0.5) * 34,
+            w * 0.65, y + (rand() - 0.5) * 34,
+            w - rand() * w * 0.25, y + (rand() - 0.5) * 20
+          );
+          ctx.stroke();
+        }
+
+        // Top & bottom ribbed heat seals
+        const sealH = 56;
+        for (let x = 0; x < w; x += 6) {
+          ctx.fillStyle = (x / 6) % 2 === 0 ? '#c8c8c8' : '#3a3a3a';
+          ctx.fillRect(x, 0, 3, sealH);
+          ctx.fillRect(x, h - sealH, 3, sealH);
+        }
+        return canvas;
+      }
+
+      function drawFoilSealBands(ctx, w, h, packTop, packBottom) {
+        const sealH = 104;
+        // Top seal
+        const topGrad = ctx.createLinearGradient(0, 0, 0, sealH);
+        topGrad.addColorStop(0, packBottom);
+        topGrad.addColorStop(0.85, packTop);
+        topGrad.addColorStop(1, 'rgba(0,0,0,0.34)');
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(0, 0, w, sealH);
+
+        // Bottom seal
+        const botGrad = ctx.createLinearGradient(0, h - sealH, 0, h);
+        botGrad.addColorStop(0, 'rgba(0,0,0,0.34)');
+        botGrad.addColorStop(0.15, packBottom);
+        botGrad.addColorStop(1, '#070709');
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(0, h - sealH, w, sealH);
+
+        // Vertical crimp lines
+        for (let x = 0; x < w; x += 12) {
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(x, 0, 3, sealH - 6);
+          ctx.fillRect(x, h - sealH + 6, 3, sealH - 6);
+          ctx.fillStyle = 'rgba(0,0,0,0.2)';
+          ctx.fillRect(x + 4, 0, 3, sealH - 6);
+          ctx.fillRect(x + 4, h - sealH + 6, 3, sealH - 6);
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(0, sealH - 4, w, 3);
+        ctx.fillRect(0, h - sealH + 2, w, 3);
+      }
+
+      function drawVegMark(ctx, x, y, size) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y, size, size);
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = Math.max(2, size * 0.08);
+        ctx.strokeRect(x + 2, y + 2, size - 4, size - 4);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(x + size / 2, y + size / 2, size * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawFrontBag(canvas, flavour, chipCanvas, seed) {
+        const w = 1024;
+        const h = 1400;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const rand = seededRandom(seed);
+
+        // Rich metallic base gradient
+        const bg = ctx.createLinearGradient(0, 0, w * 0.85, h);
+        bg.addColorStop(0, flavour.packTop);
+        bg.addColorStop(0.55, flavour.packTop);
+        bg.addColorStop(1, flavour.packBottom);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle radial glow centered behind chips
+        const glow = ctx.createRadialGradient(w * 0.5, h * 0.62, 40, w * 0.5, h * 0.62, 560);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+        glow.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        // Sunburst editorial rays
+        ctx.save();
+        ctx.translate(w / 2, h * 0.64);
+        ctx.fillStyle = 'rgba(255,255,255,0.055)';
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 680, (i / 16) * Math.PI * 2, (i / 16) * Math.PI * 2 + 0.16);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Diagonal glossy foil highlight band
+        const sheen = ctx.createLinearGradient(0, 0, w, h * 0.72);
+        sheen.addColorStop(0.32, 'rgba(255,255,255,0)');
+        sheen.addColorStop(0.46, 'rgba(255,255,255,0.14)');
+        sheen.addColorStop(0.52, 'rgba(255,255,255,0.04)');
+        sheen.addColorStop(0.65, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, w, h);
+
+        // Decorative side arc accent
+        ctx.save();
+        ctx.strokeStyle = flavour.packAccent;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(w / 2, h * 0.56, 420, 480, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Top KETTLE COOKED badge
+        const badgeW = 350;
+        const badgeH = 56;
+        roundRectPath(ctx, (w - badgeW) / 2, 162, badgeW, badgeH, 28);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        ctx.fill();
+        ctx.strokeStyle = flavour.packAccent;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 24px "DM Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('KETTLE COOKED', w / 2, 191);
+
+        // Brand wordmark: crisp.
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.34)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 10;
+        ctx.font = '400 186px "Anton", Impact, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const brandText = 'crisp';
+        const bw = ctx.measureText(brandText).width;
+        const startX = w / 2 - 20;
+        ctx.fillText(brandText, startX, 396);
+        ctx.fillStyle = flavour.packAccent;
+        ctx.fillText('.', startX + bw / 2 + 20, 396);
+        ctx.restore();
+
+        // Bold flavour ribbon & stacked name
+        roundRectPath(ctx, 118, 444, w - 236, 206, 28);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = flavour.packAccent;
+        ctx.font = '400 72px "Anton", Impact, sans-serif';
+        ctx.fillText(flavour.line1, w / 2, 508);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '400 108px "Anton", Impact, sans-serif';
+        ctx.fillText(flavour.line2, w / 2, 594);
+
+        // Fanned chip illustrations using cached chipCanvas
+        const chipPlacements = [
+          { x: 256, y: 868, s: 0.62, r: -0.45 },
+          { x: 766, y: 874, s: 0.62, r: 0.42 },
+          { x: 356, y: 970, s: 0.72, r: -0.22 },
+          { x: 678, y: 966, s: 0.72, r: 0.24 },
+          { x: 512, y: 896, s: 0.88, r: -0.05 }
+        ];
+        chipPlacements.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r);
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 18;
+          const dw = chipCanvas.width * p.s;
+          const dh = chipCanvas.height * p.s;
+          ctx.drawImage(chipCanvas, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        });
+
+        // Subtle floating spice/salt sparkles around fanned chips
+        for (let i = 0; i < 42; i++) {
+          const sx = 140 + rand() * (w - 280);
+          const sy = 710 + rand() * 390;
+          const sr = 2.5 + rand() * 5.5;
+          ctx.fillStyle = i % 2 === 0 ? flavour.chipTint.speckA : flavour.packAccent;
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Bottom info strip
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        roundRectPath(ctx, 88, 1138, w - 176, 108, 22);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Veg mark
+        drawVegMark(ctx, 118, 1170, 44);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.font = '700 22px "DM Sans", sans-serif';
+        ctx.fillText(`ORIGIN: ${flavour.origin.toUpperCase()}`, 182, 1177);
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.font = '500 19px "DM Sans", sans-serif';
+        ctx.fillText('ZERO TRANS FAT · NO PRESERVATIVES', 182, 1208);
+
+        // Net weight badge
+        roundRectPath(ctx, w - 310, 1158, 198, 68, 14);
+        ctx.fillStyle = flavour.packAccent;
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#12100d';
+        ctx.font = '700 28px "DM Sans", sans-serif';
+        ctx.fillText(`NET WT. ${flavour.weight}`, w - 211, 1193);
+
+        // Top & bottom metallic crimp seals
+        drawFoilSealBands(ctx, w, h, flavour.packTop, flavour.packBottom);
+
+        // Crisp subtle edge darkening for volumetric depth
+        const edgeL = ctx.createLinearGradient(0, 0, 120, 0);
+        edgeL.addColorStop(0, 'rgba(0,0,0,0.28)');
+        edgeL.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = edgeL;
+        ctx.fillRect(0, 0, 120, h);
+
+        const edgeR = ctx.createLinearGradient(w - 120, 0, w, 0);
+        edgeR.addColorStop(0, 'rgba(0,0,0,0)');
+        edgeR.addColorStop(1, 'rgba(0,0,0,0.28)');
+        ctx.fillStyle = edgeR;
+        ctx.fillRect(w - 120, 0, 120, h);
+      }
+
+      function drawBackBag(canvas, flavour) {
+        const w = 1024;
+        const h = 1400;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        // Matching rich foil back gradient
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, flavour.packTop);
+        bg.addColorStop(0.55, flavour.packBottom);
+        bg.addColorStop(1, '#08090c');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Top brand strip
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = '400 72px "Anton", Impact, sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.fillText('crisp', 78, 178);
+        ctx.fillStyle = flavour.packAccent;
+        ctx.fillText('.', 226, 178);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 28px "DM Sans", sans-serif';
+        ctx.fillText(flavour.name.toUpperCase(), w - 78, 166);
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.font = '500 22px "DM Sans", sans-serif';
+        ctx.fillText(`NET WT. ${flavour.weight}  ·  MRP ₹${flavour.price}`, w - 78, 200);
+
+        // Crisp high-contrast Nutrition Facts Panel
+        const nx = 76;
+        const ny = 248;
+        const nw = w - 152;
+        const nh = 516;
+        roundRectPath(ctx, nx, ny, nw, nh, 24);
+        ctx.fillStyle = '#faf8f3';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Nutrition header
+        ctx.fillStyle = '#141210';
+        ctx.textAlign = 'left';
+        ctx.font = '400 48px "Anton", Impact, sans-serif';
+        ctx.fillText('NUTRITION FACTS', nx + 34, ny + 56);
+
+        ctx.textAlign = 'right';
+        ctx.font = '600 22px "DM Sans", sans-serif';
+        ctx.fillStyle = '#57534e';
+        ctx.fillText('2 Servings / Pack (26 g each)', nx + nw - 34, ny + 56);
+
+        // Thick divider
+        ctx.fillStyle = '#141210';
+        ctx.fillRect(nx + 34, ny + 90, nw - 68, 8);
+
+        // Column headers
+        ctx.font = '700 21px "DM Sans", sans-serif';
+        ctx.fillStyle = '#141210';
+        ctx.textAlign = 'left';
+        ctx.fillText('NUTRIENT', nx + 34, ny + 124);
+        ctx.textAlign = 'right';
+        ctx.fillText('PER 100 g', nx + nw - 220, ny + 124);
+        ctx.fillText('PER SERVE', nx + nw - 34, ny + 124);
+
+        ctx.fillStyle = '#141210';
+        ctx.fillRect(nx + 34, ny + 144, nw - 68, 3);
+
+        // Table rows
+        flavour.nutrition.forEach((row, i) => {
+          const ry = ny + 178 + i * 41;
+          if (i % 2 === 1) {
+            ctx.fillStyle = 'rgba(0,0,0,0.04)';
+            ctx.fillRect(nx + 34, ry - 20, nw - 68, 40);
+          }
+          ctx.fillStyle = '#1c1917';
+          ctx.font = i === 0 || i === 1 || i === 2 || i === 4 || i === 7 ? '700 22px "DM Sans", sans-serif' : '500 20px "DM Sans", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(row[0], nx + 34, ry);
+          ctx.textAlign = 'right';
+          ctx.fillText(row[1], nx + nw - 220, ry);
+          ctx.fillStyle = '#44403c';
+          ctx.fillText(row[2], nx + nw - 34, ry);
+
+          ctx.fillStyle = 'rgba(0,0,0,0.12)';
+          ctx.fillRect(nx + 34, ry + 19, nw - 68, 1.5);
+        });
+
+        // Ingredients box
+        const ix = 76;
+        const iy = 796;
+        const iw = w - 152;
+        const ih = 204;
+        roundRectPath(ctx, ix, iy, iw, ih, 22);
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = flavour.packAccent;
+        ctx.textAlign = 'left';
+        ctx.font = '700 23px "DM Sans", sans-serif';
+        ctx.fillText('INGREDIENTS', ix + 30, iy + 40);
+        drawVegMark(ctx, ix + iw - 68, iy + 22, 36);
+
+        // Wrap ingredient text
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = '500 22px "DM Sans", sans-serif';
+        const words = flavour.ingredients.split(' ');
+        let line = '';
+        let ly = iy + 84;
+        const maxW = iw - 60;
+        words.forEach((word) => {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > maxW) {
+            ctx.fillText(line, ix + 30, ly);
+            line = word;
+            ly += 32;
+          } else {
+            line = test;
+          }
+        });
+        if (line) ctx.fillText(line, ix + 30, ly);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.font = '500 18px "DM Sans", sans-serif';
+        ctx.fillText(`Origin: ${flavour.origin}  ·  Store in a cool, dry place away from direct sunlight.`, ix + 30, iy + ih - 24);
+
+        // Barcode Card (left) & Batch Stamp (right)
+        const bx = 76;
+        const by = 1034;
+        const bw = 372;
+        const bh = 212;
+        roundRectPath(ctx, bx, by, bw, bh, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        const barRand = seededRandom(flavour.origin.charCodeAt(0) * 199);
+        let curX = bx + 30;
+        const endX = bx + bw - 30;
+        ctx.fillStyle = '#111111';
+        while (curX < endX) {
+          const barW = barRand() > 0.65 ? 7 : barRand() > 0.3 ? 4 : 2.5;
+          const isGap = curX > bx + 178 && curX < bx + 186;
+          if (!isGap) {
+            const tall = curX < bx + 48 || curX > endX - 18 || (curX > bx + 170 && curX < bx + 194);
+            ctx.fillRect(curX, by + 28, barW, tall ? 132 : 114);
+          }
+          curX += barW + (barRand() > 0.55 ? 6 : 3.5);
+        }
+        ctx.fillStyle = '#141210';
+        ctx.textAlign = 'center';
+        ctx.font = '700 21px "DM Sans", sans-serif';
+        ctx.fillText(flavour.barcode, bx + bw / 2, by + 182);
+
+        // Batch stamp card
+        const sx = bx + bw + 24;
+        const sw = w - 76 - sx;
+        roundRectPath(ctx, sx, by, sw, bh, 20);
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.fill();
+        ctx.strokeStyle = flavour.packAccent;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = flavour.packAccent;
+        ctx.font = '700 20px "DM Sans", sans-serif';
+        ctx.fillText('FRESHNESS STAMP', sx + 28, by + 48);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 24px "DM Sans", sans-serif';
+        ctx.fillText('PACKED 30.12.26 · LOT 0412', sx + 28, by + 98, sw - 56);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.78)';
+        ctx.font = '500 20px "DM Sans", sans-serif';
+        ctx.fillText('Best before 6 months from packing', sx + 28, by + 142, sw - 56);
+        ctx.fillText('crisp. Foods Pvt. Ltd. · India', sx + 28, by + 174, sw - 56);
+
+        // Subtle vertical heat seal shadow down center back seam
+        const seam = ctx.createLinearGradient(w / 2 - 20, 0, w / 2 + 20, 0);
+        seam.addColorStop(0, 'rgba(0,0,0,0)');
+        seam.addColorStop(0.5, 'rgba(0,0,0,0.12)');
+        seam.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = seam;
+        ctx.fillRect(w / 2 - 20, 0, 40, h);
+
+        drawFoilSealBands(ctx, w, h, flavour.packTop, flavour.packBottom);
+      }
+
+      /* ---------------------------------------------------------
+         THREE.JS SCENE SETUP
+      --------------------------------------------------------- */
+      const canvasEl = document.getElementById('gl');
+      const glWrap = document.getElementById('gl-wrap');
+      const fallbackEl = document.getElementById('webgl-fallback');
+      const wordEl = document.getElementById('word');
+      const dragCueEl = document.getElementById('drag-cue');
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: canvasEl,
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance'
+        });
+      } catch (err) {
+        fallbackEl.style.display = 'flex';
+        glWrap.style.display = 'none';
+        renderer = null;
+      }
+
+      // Shared UI state (works even if WebGL is absent)
+      let currentWord = 'SALTED';
+      let wordSwapTimer = null;
+      let activeFlavourIdx = 0;
+      let isFlipped = false;
+      let targetFlip = 0;
+      let currentFlip = 0;
+
+      const flipButtons = document.querySelectorAll('[data-flip]');
+      function updateFlipUI() {
+        flipButtons.forEach((btn) => {
+          btn.classList.toggle('is-flipped', isFlipped);
+          const lbl = btn.querySelector('.flip-label');
+          if (lbl) lbl.textContent = isFlipped ? 'Show Front' : 'Inspect Back';
+        });
+      }
+      flipButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          isFlipped = !isFlipped;
+          targetFlip = isFlipped ? Math.PI : 0;
+          updateFlipUI();
+        });
+      });
+
+      function setWordText(nextWord, nextColor) {
+        if (nextWord === currentWord) {
+          wordEl.style.color = nextColor;
+          return;
+        }
+        currentWord = nextWord;
+        clearTimeout(wordSwapTimer);
+        wordEl.classList.add('is-swapping');
+        wordSwapTimer = setTimeout(() => {
+          wordEl.textContent = nextWord;
+          wordEl.style.color = nextColor;
+          wordEl.classList.remove('is-swapping');
+        }, 150);
+      }
+
+      const sections = [
+        document.getElementById('salted'),
+        document.getElementById('masala'),
+        document.getElementById('onion'),
+        document.getElementById('buy')
+      ];
+      const ingredientsEl = document.getElementById('ingredients');
+      const jumpDots = document.querySelectorAll('.jump-dot');
+      const navLinks = document.querySelectorAll('.nav-pills a');
+
+      jumpDots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const el = document.getElementById(dot.dataset.target);
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+
+      function updateNavUI(sectionIdx) {
+        jumpDots.forEach((d, i) => d.classList.toggle('is-active', i === sectionIdx));
+        navLinks.forEach((a) => {
+          const target = a.dataset.nav;
+          const isActive = (sectionIdx <= 2 && target === 'salted') || (sectionIdx === 3 && target === 'buy');
+          a.classList.toggle('is-active', isActive);
+        });
+      }
+
+      if (renderer) {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 80);
+        camera.position.set(0, 0.15, 7.6);
+
+        // Procedural softbox studio reflection environment using PMREMGenerator
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        pmremGenerator.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x161618);
+
+        const makeSoftbox = (w, h, color, pos, rot) => {
+          const mesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+          );
+          mesh.position.set(pos[0], pos[1], pos[2]);
+          mesh.rotation.set(rot[0], rot[1], rot[2]);
+          envScene.add(mesh);
+        };
+
+        // Main key strip left, cool rim right, overhead broad softbox, warm fill bounce
+        makeSoftbox(9, 16, new THREE.Color(0xfffaf0).multiplyScalar(3.4), [-9, 4, 6], [0, 0.9, 0]);
+        makeSoftbox(7, 15, new THREE.Color(0xdbe9ff).multiplyScalar(2.6), [10, 3, -2], [0, -1.4, 0]);
+        makeSoftbox(14, 7, new THREE.Color(0xffffff).multiplyScalar(2.4), [0, 10, 2], [Math.PI / 2.2, 0, 0]);
+        makeSoftbox(12, 8, new THREE.Color(0xffe0b2).multiplyScalar(1.3), [0, -9, 5], [-Math.PI / 2.1, 0, 0]);
+        makeSoftbox(6, 12, new THREE.Color(0xffffff).multiplyScalar(2.2), [8, 2, 9], [0, -0.7, 0]);
+
+        const envRT = pmremGenerator.fromScene(envScene, 0.035);
+        scene.environment = envRT.texture;
+        pmremGenerator.dispose();
+        envScene.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        });
+
+        // Balanced studio direct lights
+        const ambient = new THREE.HemisphereLight(0xfffaf0, 0x26201a, 0.65);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xfff7ea, 1.35);
+        keyLight.position.set(-4.5, 5.5, 6.5);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xcfe2ff, 0.9);
+        rimLight.position.set(5.5, 3.0, -4.5);
+        scene.add(rimLight);
+
+        const fillLight = new THREE.DirectionalLight(0xffe8c8, 0.45);
+        fillLight.position.set(3.2, -2.5, 5.0);
+        scene.add(fillLight);
+
+        // Build cached foil & chip bump maps once
+        const foilBumpCanvas = buildFoilBumpCanvas();
+        const foilBumpTex = new THREE.CanvasTexture(foilBumpCanvas);
+        foilBumpTex.wrapS = THREE.ClampToEdgeWrapping;
+        foilBumpTex.wrapT = THREE.ClampToEdgeWrapping;
+
+        const chipBumpCanvas = buildChipBumpCanvas();
+        const chipBumpTex = new THREE.CanvasTexture(chipBumpCanvas);
+        chipBumpTex.wrapS = THREE.RepeatWrapping;
+        chipBumpTex.wrapT = THREE.RepeatWrapping;
+
+        // Build and cache each flavour's textures & canvases ONCE
+        const flavourAssets = FLAVOURS.map((flavour, i) => {
+          const chipCanvas = buildChipCanvas(flavour, 3101 + i * 977);
+          const chipTex = new THREE.CanvasTexture(chipCanvas);
+          chipTex.encoding = THREE.sRGBEncoding;
+          chipTex.anisotropy = 4;
+
+          const frontCanvas = document.createElement('canvas');
+          drawFrontBag(frontCanvas, flavour, chipCanvas, 5100 + i * 613);
+          const frontTex = new THREE.CanvasTexture(frontCanvas);
+          frontTex.encoding = THREE.sRGBEncoding;
+          frontTex.anisotropy = 8;
+
+          const backCanvas = document.createElement('canvas');
+          drawBackBag(backCanvas, flavour);
+          const backTex = new THREE.CanvasTexture(backCanvas);
+          backTex.encoding = THREE.sRGBEncoding;
+          backTex.anisotropy = 8;
+
+          return {
+            flavour,
+            chipCanvas,
+            chipTex,
+            frontCanvas,
+            frontTex,
+            backCanvas,
+            backTex
+          };
+        });
+
+        // Re-render bag canvas textures once Google Fonts finish loading so Anton & DM Sans render crisply
+        if (document.fonts && document.fonts.ready) {
+          Promise.race([
+            Promise.all([
+              document.fonts.load('400 120px Anton'),
+              document.fonts.load('700 40px "DM Sans"'),
+              document.fonts.load('500 32px "DM Sans"')
+            ]),
+            new Promise((r) => setTimeout(r, 3500))
+          ]).then(() => {
+            flavourAssets.forEach((asset, i) => {
+              drawFrontBag(asset.frontCanvas, asset.flavour, asset.chipCanvas, 5100 + i * 613);
+              drawBackBag(asset.backCanvas, asset.flavour);
+              asset.frontTex.needsUpdate = true;
+              asset.backTex.needsUpdate = true;
+            });
+          });
+        }
+
+        // Curved pillow-pouch geometry builder (displaced front & back PlaneGeometry)
+        function createPouchSideGeometry(width, height, dirSign) {
+          const segX = 48;
+          const segY = 64;
+          const geo = new THREE.PlaneGeometry(width, height, segX, segY);
+          const pos = geo.attributes.position;
+          const hw = width / 2;
+          const hh = height / 2;
+
+          for (let i = 0; i < pos.count; i++) {
+            const rawX = pos.getX(i);
+            const rawY = pos.getY(i);
+            const u = rawX / hw; // -1..1
+            const v = rawY / hh; // -1..1
+            const absU = Math.abs(u);
+            const absV = Math.abs(v);
+
+            // Slight natural hourglass/belly silhouette on pouch sides
+            const belly = 1 + 0.032 * Math.cos(v * Math.PI * 0.9) - 0.028 * Math.pow(absV, 3);
+            let x = rawX * belly;
+            let y = rawY;
+
+            // Crimped heat seal top/bottom zone
+            const sealStart = 0.84;
+            let z = 0;
+
+            if (absV < sealStart) {
+              const nv = v / sealStart;
+              const edgeX = Math.pow(Math.max(0, 1 - Math.pow(absU, 2.15)), 0.56);
+              const edgeY = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(nv), 2.35)), 0.48);
+              const depth = 0.44 * edgeX * edgeY;
+
+              // Subtle pillow wrinkles near corners and transition to seals
+              const cornerProx = smoothstep(0.45, 0.96, absV) * smoothstep(0.2, 1.0, absU);
+              const seamWrinkle = smoothstep(0.58, 0.84, absV) * (1 - absU * 0.65);
+              const wrinkle =
+                0.016 * cornerProx * Math.sin(u * 14 + v * 11) +
+                0.014 * seamWrinkle * Math.sin(u * 22) * Math.cos(v * 9) +
+                0.008 * edgeX * Math.sin(v * 8.5 + u * 2.5);
+
+              z = (depth + wrinkle) * dirSign;
+            } else {
+              // Flat crimped flap with subtle vertical serration ribs
+              const flapT = (absV - sealStart) / (1 - sealStart);
+              const rib = 0.006 * Math.sin(u * 52) * flapT;
+              z = (0.006 * (1 - flapT) + rib) * dirSign;
+
+              // Delicate sawtooth serrated edge at very top/bottom lip
+              if (absV > 0.978) {
+                y += Math.sign(v) * 0.014 * ((Math.floor((u + 1) * 28) % 2) === 0 ? 1 : -0.4);
+              }
+            }
+
+            pos.setXYZ(i, x, y, z);
+          }
+
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        const bagW = 2.08;
+        const bagH = 2.86;
+        const frontGeo = createPouchSideGeometry(bagW, bagH, 1);
+        const backGeo = createPouchSideGeometry(bagW, bagH, 1);
+
+        function createBagMeshGroup(asset) {
+          const group = new THREE.Group();
+          const frontMat = new THREE.MeshPhysicalMaterial({
+            map: asset.frontTex,
+            bumpMap: foilBumpTex,
+            bumpScale: 0.022,
+            metalness: 0.34,
+            roughness: 0.27,
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.24,
+            envMapIntensity: 1.25
+          });
+          const backMat = new THREE.MeshPhysicalMaterial({
+            map: asset.backTex,
+            bumpMap: foilBumpTex,
+            bumpScale: 0.02,
+            metalness: 0.32,
+            roughness: 0.29,
+            clearcoat: 0.38,
+            clearcoatRoughness: 0.26,
+            envMapIntensity: 1.2
+          });
+
+          const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+          const backMesh = new THREE.Mesh(backGeo, backMat);
+          backMesh.rotation.y = Math.PI;
+
+          group.add(frontMesh);
+          group.add(backMesh);
+          return group;
+        }
+
+        const bagGroups = flavourAssets.map((asset) => {
+          const g = createBagMeshGroup(asset);
+          scene.add(g);
+          return g;
+        });
+
+        // Saddle-curved wavy 3D chip geometry builder
+        function createWavyChipGeometry(radius) {
+          const size = radius * 2;
+          const geo = new THREE.PlaneGeometry(size, size, 20, 20);
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const u = x / radius;
+            const v = y / radius;
+            // Classic hyperbolic paraboloid saddle curve + subtle crispy wave
+            const z =
+              radius * 0.24 * (u * u - v * v) +
+              radius * 0.055 * Math.sin(u * 4.2) * Math.cos(v * 3.1);
+            pos.setZ(i, z);
+          }
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        const sharedChipGeo = createWavyChipGeometry(0.46);
+        // Shared chip material whose map only swaps when activeFlavourIdx actually changes
+        const sharedChipMat = new THREE.MeshStandardMaterial({
+          map: flavourAssets[0].chipTex,
+          bumpMap: chipBumpTex,
+          bumpScale: 0.038,
+          roughness: 0.62,
+          metalness: 0.02,
+          alphaTest: 0.42,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 1
+        });
+
+        // 8 floating saddle-curved chips around the hero bag
+        const chipSpecs = [
+          { angle: 0.25, radius: 2.38, y: 1.25, z: 0.65, scale: 1.02, speed: 0.55, bobPhase: 0.2, tilt: 0.4 },
+          { angle: 1.15, radius: 2.52, y: 0.15, z: -0.55, scale: 0.92, speed: -0.48, bobPhase: 1.4, tilt: -0.35 },
+          { angle: 2.05, radius: 2.25, y: -1.18, z: 0.55, scale: 1.12, speed: 0.42, bobPhase: 2.6, tilt: 0.5 },
+          { angle: 2.85, radius: 2.68, y: 1.12, z: -0.75, scale: 0.86, speed: -0.52, bobPhase: 3.3, tilt: -0.25 },
+          { angle: 3.65, radius: 2.32, y: -0.32, z: 0.72, scale: 0.98, speed: 0.6, bobPhase: 4.1, tilt: 0.3 },
+          { angle: 4.45, radius: 2.55, y: -1.32, z: -0.45, scale: 0.9, speed: -0.4, bobPhase: 4.9, tilt: -0.45 },
+          { angle: 5.25, radius: 2.42, y: 0.88, z: 0.4, scale: 0.84, speed: 0.5, bobPhase: 5.7, tilt: 0.25 },
+          { angle: 5.95, radius: 2.75, y: -0.55, z: -0.68, scale: 0.78, speed: -0.58, bobPhase: 0.9, tilt: -0.2 }
+        ];
+
+        const chipMeshes = chipSpecs.map((spec) => {
+          const mesh = new THREE.Mesh(sharedChipGeo, sharedChipMat);
+          mesh.scale.setScalar(spec.scale);
+          scene.add(mesh);
+          return mesh;
+        });
+
+        // Apply flavour texture update ONLY when index changes
+        let lastAppliedFlavour = 0;
+        function applyActiveFlavourMaterials(idx) {
+          if (idx === lastAppliedFlavour) return;
+          lastAppliedFlavour = idx;
+          sharedChipMat.map = flavourAssets[idx].chipTex;
+          sharedChipMat.needsUpdate = true;
+        }
+
+        // Responsive camera framing
+        let isPortrait = false;
+        let baseCamZ = 7.6;
+        function handleResize() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const aspect = w / h;
+          isPortrait = aspect < 0.8;
+
+          camera.aspect = aspect;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+
+          if (isPortrait) {
+            baseCamZ = clamp(7.2 / Math.max(aspect, 0.42), 9.6, 14.5);
+          } else {
+            baseCamZ = clamp(7.5 / Math.min(aspect / 1.35, 1.15), 6.8, 8.6);
+          }
+        }
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        // Pointer drag-to-rotate horizontally with smooth damping + mouse parallax
+        let dragAngle = 0;
+        let dragTarget = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartAngle = 0;
+        let dragVel = 0;
+        let lastPointerX = 0;
+        let pointerNormX = 0;
+        let pointerNormY = 0;
+        let hasInteractedDrag = false;
+
+        glWrap.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          isDragging = true;
+          dragStartX = e.clientX;
+          lastPointerX = e.clientX;
+          dragStartAngle = dragTarget;
+          dragVel = 0;
+          glWrap.classList.add('is-dragging');
+          if (!hasInteractedDrag) {
+            hasInteractedDrag = true;
+            dragCueEl.classList.add('is-hidden');
+          }
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          pointerNormX = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNormY = (e.clientY / window.innerHeight) * 2 - 1;
+          if (!isDragging) return;
+          const dx = e.clientX - dragStartX;
+          dragTarget = dragStartAngle + dx * 0.0088;
+          dragVel = (e.clientX - lastPointerX) * 0.0055;
+          lastPointerX = e.clientX;
+        });
+
+        const endDrag = () => {
+          if (!isDragging) return;
+          isDragging = false;
+          glWrap.classList.remove('is-dragging');
+          dragTarget += dragVel * 11;
+        };
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        // Precompute RGB colors for ultra-smooth background interpolation
+        const rgbStops = [
+          hexToRgb(FLAVOURS[0].bg),
+          hexToRgb(FLAVOURS[1].bg),
+          hexToRgb(FLAVOURS[2].bg),
+          hexToRgb(LINEUP_STYLE.bg)
+        ];
+
+        // Scroll progress helper
+        function getScrollMetrics() {
+          const vh = Math.max(window.innerHeight, 1);
+          const buyTop = sections[3].offsetTop;
+          const ingTop = ingredientsEl.offsetTop;
+          const sy = window.scrollY || window.pageYOffset || 0;
+
+          // Map chapters 0..3 cleanly across scrollY
+          let progress;
+          if (sy <= buyTop) {
+            progress = (sy / buyTop) * 3;
+          } else {
+            progress = 3;
+          }
+          progress = clamp(progress, 0, 3);
+
+          // Blend into lineup fan mode when approaching #buy
+          const lineupBlend = smoothstep(2.25, 2.98, progress);
+
+          // Dim fixed canvas smoothly when scrolling into the Ingredients strip
+          const belowLineup = smoothstep(ingTop - vh * 0.82, ingTop - vh * 0.18, sy);
+
+          return { sy, vh, progress, lineupBlend, belowLineup };
+        }
+
+        // Smooth animated state
+        let lastTime = performance.now();
+        let elapsed = 0;
+        let currentCamX = 0;
+        let currentCamY = 0;
+        let currentCamZ = baseCamZ;
+        let currentBagScale = [1, 1, 1];
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min((now - lastTime) / 1000, 0.05);
+          lastTime = now;
+          elapsed += dt;
+
+          const { progress, lineupBlend, belowLineup } = getScrollMetrics();
+
+          // Interpolate body background smoothly across the 3 flavours & lineup
+          const seg = Math.min(Math.floor(progress), 2);
+          const localT = smoothstep(0.15, 0.85, progress - seg);
+          const cA = rgbStops[seg];
+          const cB = rgbStops[seg + 1];
+          const r = Math.round(lerp(cA[0], cB[0], localT));
+          const g = Math.round(lerp(cA[1], cB[1], localT));
+          const b = Math.round(lerp(cA[2], cB[2], localT));
+          document.body.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+
+          // Determine active section (0, 1, 2, or 3)
+          const nearestSection = Math.round(progress);
+          const isLineup = progress >= 2.55;
+          if (isLineup) {
+            setWordText(LINEUP_STYLE.word, LINEUP_STYLE.wordColor);
+            document.documentElement.style.setProperty('--accent', LINEUP_STYLE.accent);
+            updateNavUI(3);
+            dragCueEl.classList.add('is-hidden');
+          } else {
+            const nextIdx = clamp(nearestSection, 0, 2);
+            if (nextIdx !== activeFlavourIdx) {
+              activeFlavourIdx = nextIdx;
+              applyActiveFlavourMaterials(nextIdx);
+            }
+            const f = FLAVOURS[activeFlavourIdx];
+            setWordText(f.word, f.wordColor);
+            document.documentElement.style.setProperty('--accent', f.bg);
+            updateNavUI(activeFlavourIdx);
+            if (!hasInteractedDrag && progress < 2.2) {
+              dragCueEl.classList.remove('is-hidden');
+            }
+          }
+
+          // Fade canvas/word cleanly when user reaches Ingredients strip
+          glWrap.classList.toggle('is-dimmed', belowLineup > 0.6);
+          wordEl.classList.toggle('is-faded', belowLineup > 0.45);
+
+          // Damp drag & flip angles
+          const damp = 1 - Math.exp(-8 * dt);
+          dragAngle += (dragTarget - dragAngle) * damp;
+          currentFlip += (targetFlip - currentFlip) * damp;
+
+          // Subtle camera parallax & responsive lineup pull-back
+          const desiredCamZ = baseCamZ + (isPortrait ? lineupBlend * 2.2 : lineupBlend * 1.15);
+          const desiredCamX = pointerNormX * (isPortrait ? 0.14 : 0.28);
+          const desiredCamY = (isPortrait ? (lineupBlend > 0.5 ? 0.0 : -0.25) : 0.05) - pointerNormY * 0.16;
+
+          currentCamX += (desiredCamX - currentCamX) * (1 - Math.exp(-4.5 * dt));
+          currentCamY += (desiredCamY - currentCamY) * (1 - Math.exp(-4.5 * dt));
+          currentCamZ += (desiredCamZ - currentCamZ) * (1 - Math.exp(-4.5 * dt));
+          camera.position.set(currentCamX, currentCamY, currentCamZ);
+          camera.lookAt(0, isPortrait && lineupBlend < 0.5 ? 0.18 : 0.0, 0);
+
+          // Scroll rotation: 1 full 360° turn per chapter across chapters 1–3
+          const scrollSpin = progress * Math.PI * 2;
+          const bob = Math.sin(elapsed * 1.5) * 0.065;
+          const tiltX = Math.sin(elapsed * 0.9) * 0.035 + pointerNormY * 0.07;
+
+          // Position hero vs fanned 3-bag lineup
+          const fanSpread = isPortrait ? 1.55 : 2.38;
+          const lineupY = isPortrait ? 1.02 : 0.95;
+          const heroY = isPortrait ? 0.62 : 0.08;
+          const lineupScale = isPortrait ? 0.64 : 0.72;
+          const heroScale = isPortrait ? 0.88 : 1.0;
+
+          bagGroups.forEach((bag, i) => {
+            const isHero = i === activeFlavourIdx;
+            const fanOffset = (i - 1) * fanSpread;
+            const fanZ = i === 1 ? 0.35 : -0.35;
+            const fanYaw = i === 0 ? 0.26 : i === 2 ? -0.26 : 0;
+
+            // Interpolate position from hero center to fanned lineup
+            const targetX = lerp(0, fanOffset, lineupBlend);
+            const targetY = lerp(heroY + bob, lineupY + (i === 1 ? 0.16 : 0) + Math.sin(elapsed * 1.4 + i) * 0.05, lineupBlend);
+            const targetZ = lerp(isHero ? 0.0 : -0.8, fanZ, lineupBlend);
+
+            const targetScaleVal = isHero
+              ? lerp(heroScale, lineupScale, lineupBlend)
+              : lerp(0.001, lineupScale, smoothstep(0.08, 0.92, lineupBlend));
+
+            currentBagScale[i] += (targetScaleVal - currentBagScale[i]) * (1 - Math.exp(-9 * dt));
+            bag.visible = currentBagScale[i] > 0.015;
+            bag.scale.setScalar(currentBagScale[i]);
+            bag.position.set(targetX, targetY, targetZ);
+
+            // Rotation combines scroll spin + drag + Inspect Back flip in hero mode, gentle showcase angle in lineup
+            const heroRotY = scrollSpin + dragAngle + currentFlip + pointerNormX * 0.12;
+            const lineupDrag = clamp(Math.sin(dragAngle * 0.5) * 0.45, -0.45, 0.45);
+            const lineupRotY = fanYaw + lineupDrag + pointerNormX * 0.09 + Math.sin(elapsed * 0.8 + i) * 0.05;
+            bag.rotation.set(
+              lerp(tiltX, 0.04 + pointerNormY * 0.04, lineupBlend),
+              lerp(heroRotY, lineupRotY, lineupBlend),
+              lerp(Math.sin(elapsed * 0.7) * 0.025, (i - 1) * -0.05, lineupBlend)
+            );
+          });
+
+          // Animate 8 floating wavy chips orbiting smoothly around the hero bag
+          const chipFade = 1 - smoothstep(0.05, 0.78, lineupBlend);
+          const chipSpreadBoost = isPortrait ? 0.78 : 1.0;
+          sharedChipMat.opacity = Math.max(chipFade, 0.001);
+          const chipsVisible = chipFade > 0.02;
+
+          chipMeshes.forEach((chip, i) => {
+            chip.visible = chipsVisible;
+            if (!chipsVisible) return;
+            const sp = chipSpecs[i];
+            const orbit = sp.angle + elapsed * 0.11 * Math.sign(sp.speed) + progress * 1.15;
+            const rSpread = sp.radius * chipSpreadBoost * (1 + lineupBlend * 0.55);
+            const cx = Math.cos(orbit) * rSpread + pointerNormX * (0.28 + (i % 3) * 0.12);
+            const cy =
+              (sp.y + (isPortrait ? 0.56 : 0.04)) * chipSpreadBoost +
+              Math.sin(elapsed * 1.25 + sp.bobPhase) * 0.14 -
+              pointerNormY * (0.18 + (i % 2) * 0.1);
+            const cz = sp.z + Math.sin(orbit * 1.3) * 0.35;
+
+            chip.scale.setScalar(sp.scale * lerp(0.15, 1.0, chipFade));
+            chip.position.set(cx, cy, cz);
+            chip.rotation.x = sp.tilt + elapsed * sp.speed * 0.7 + progress * 0.8;
+            chip.rotation.y = elapsed * sp.speed + sp.bobPhase;
+            chip.rotation.z = Math.sin(elapsed * 0.6 + sp.bobPhase) * 0.35;
+          });
+
+          renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(animate);
+      } else {
+        // Basic background shift fallback if WebGL unavailable
+        window.addEventListener('scroll', () => {
+          const buyTop = sections[3].offsetTop;
+          const p = clamp((window.scrollY / Math.max(buyTop, 1)) * 3, 0, 3);
+          const idx = Math.round(p);
+          if (idx === 3) {
+            document.body.style.backgroundColor = LINEUP_STYLE.bg;
+            setWordText(LINEUP_STYLE.word, LINEUP_STYLE.wordColor);
+            updateNavUI(3);
+          } else {
+            document.body.style.backgroundColor = FLAVOURS[idx].bg;
+            setWordText(FLAVOURS[idx].word, FLAVOURS[idx].wordColor);
+            updateNavUI(idx);
+          }
+        }, { passive: true });
+      }
+    })();
+  </script>
+</body>
+</html>

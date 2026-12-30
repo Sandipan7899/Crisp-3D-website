@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f2b705;
+  --accent: #f2b705;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-sans text-[#f7f4ee] overflow-x-hidden min-h-screen antialiased;
+    background-color: var(--bg);
+    transition: background-color 0.14s ease-out;
+    text-rendering: optimizeLegibility;
+  }
+
+  body.drawer-open {
+    overflow: hidden;
+  }
+}
+
+.bg-vignette {
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 45%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.bg-grain {
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.85) 0.55px, transparent 0.55px);
+  background-size: 4px 4px;
+}
+
+#word {
+  font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  font-size: clamp(80px, 22vw, 340px);
+  line-height: 0.86;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  white-space: nowrap;
+  will-change: transform, opacity, color;
+  transition: color 0.55s ease, opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  text-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+}
+
+#word.is-swapping {
+  opacity: 0.18;
+  transform: scale(0.95) translateY(10px);
+}
+
+#word.is-faded {
+  opacity: 0.08;
+}
+
+@keyframes bagBump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bag-bump {
+  animation: bagBump 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes crunchPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-13deg) scale(0.45);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -54%) rotate(-12deg) scale(1.12);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -56%) rotate(-11deg) scale(1.0);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -62%) rotate(-12deg) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70%) rotate(-13deg) scale(0.92);
+  }
+}
+
+.crunch-pop {
+  animation: crunchPop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  #word,
+  body {
+    transition: none;
+  }
+}
